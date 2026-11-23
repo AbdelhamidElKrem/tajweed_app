@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أساسيات التلاوة الصحيحة - رواية ورش عن نافع (مصحف المدينة - مجمع الملك فهد)</title>
+    
+    <!-- استيراد خطوط Google: Scheherazade New & Amiri Quran & Amiri & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        quran: ['Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', 'Amiri', 'serif'],
+                        madinah: ['Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', 'serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F8F4EA',
+                            200: '#EFE7D6',
+                            300: '#E2D4B7',
+                        },
+                        emerald: {
+                            800: '#065F46',
+                            900: '#044735',
+                            950: '#022C22',
+                        },
+                        gold: {
+                            400: '#D4AF37',
+                            500: '#B59020',
+                            600: '#8F6F12',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ========================================================= */
+        /* خط مصحف المدينة برواية ورش (مجمع الملك فهد لطباعة المصحف) */
+        /* ========================================================= */
+        @font-face {
+            font-family: 'KFGQPC Warsh';
+            src: url('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/fonts/warsh-v8-full.woff2') format('woff2'),
+                 url('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/fonts/warsh-v8-full.woff') format('woff'),
+                 url('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/fonts/warsh-v8-full.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        /* خط إضافي للمصحف المغربي إن توفر محلياً */
+        @font-face {
+            font-family: 'MaghribiMabsout';
+            src: local('MaghribiMabsout'), local('Al-Mushaf'),
+                 url('./MaghribiMabsout.ttf') format('truetype'),
+                 url('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/fonts/warsh-v8-full.woff2') format('woff2');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        /* إعدادات التمرير السلس وتثبيت الشرائح */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background-color: #FDFBF7;
+            color: #1F2937;
+            user-select: none;
+        }
+
+        .slides-container {
+            height: 100vh;
+            width: 100vw;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        /* شريط تمرير ذهبي خفيف */
+        .slides-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .slides-container::-webkit-scrollbar-track {
+            background: #F8F4EA;
+        }
+        .slides-container::-webkit-scrollbar-thumb {
+            background: #D4AF37;
+            border-radius: 10px;
+        }
+
+        .slide {
+            min-height: 100vh;
+            height: 100vh;
+            width: 100vw;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4.8rem 3.5rem 1.8rem 2rem;
+            box-sizing: border-box;
+            background-image: radial-gradient(#E2D4B7 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            overflow-y: auto;
+        }
+
+        .slide-content-wrapper {
+            margin: auto 0;
+            width: 100%;
+        }
+
+        /* الخط القرآني المعتمد: مصحف المدينة برواية ورش بمحرك خطوط Scheherazade New المعتمد لورش */
+        .mushaf-text {
+            font-family: 'Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+            letter-spacing: 0;
+            line-height: 2.5;
+            text-rendering: optimizeLegibility;
+        }
+
+        /* إطار المصحف الزخرفي */
+        .mushaf-frame {
+            background: #FFFFFF;
+            border: 2px solid #065F46;
+            box-shadow: 0 10px 30px -5px rgba(6, 95, 70, 0.08), inset 0 0 20px rgba(212, 175, 55, 0.06);
+            border-radius: 1rem;
+            position: relative;
+        }
+
+        /* نقطة الإمالة لورش: تعتمد الحرف الموحد الأصيل U+06EA المتصل طبيعياً دون تقطيع */
+        .imalah-word {
+            display: inline;
+        }
+
+        /* نقطة النقل */
+        .naql-dot {
+            position: relative;
+            display: inline-block;
+        }
+        .naql-dot::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 9999px;
+            pointer-events: none;
+            top: -0.08em;
+            width: 0.17em;
+            height: 0.17em;
+            background-color: #111827;
+        }
+
+        /* علامة الوقف «صـه» المعتمدة لورش (وقف الهبطي) */
+        .waqf-sign {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            vertical-align: middle;
+            border-radius: 6px;
+            line-height: 1;
+            margin: 0 0.25em;
+            user-select: none;
+            font-family: 'Amiri Quran', 'Scheherazade New', serif;
+            color: #065F46;
+            background: rgba(6, 95, 70, 0.08);
+            border: 1px solid rgba(6, 95, 70, 0.3);
+            font-size: 0.7em;
+            padding: 0.1em 0.35em;
+        }
+
+        /* رمز رقم الآية القرآني المصمم بأناقة واستقرار تام لجميع الخطوط */
+        .ayah-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.55em;
+            height: 1.55em;
+            border: 1.5px solid #D4AF37;
+            border-radius: 9999px;
+            font-size: 0.58em;
+            font-family: 'Tajawal', sans-serif;
+            font-weight: 800;
+            color: #065F46;
+            background: #FDFBF7;
+            margin: 0 0.3em;
+            line-height: 1;
+            vertical-align: middle;
+            box-shadow: 0 1px 2px rgba(212, 175, 55, 0.2);
+            user-select: none;
+        }
+
+        /* تأثيرات النبض للنقاط التفاعلية */
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+        .hotspot-pulse {
+            animation: pulse-gold 2s infinite;
+        }
+
+        /* تأثير الغنة التفاعلي */
+        .ghunnah-target {
+            cursor: pointer;
+            transition: all 0.25s ease;
+            padding: 0 4px;
+            border-radius: 6px;
+            border-bottom: 2px dashed transparent;
+        }
+        .ghunnah-target:hover {
+            background-color: rgba(212, 175, 55, 0.2);
+            border-bottom-color: #D4AF37;
+        }
+        .ghunnah-active {
+            background-color: #FEF08A !important;
+            color: #854D0E !important;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(234, 179, 8, 0.4);
+            border-bottom: 2px solid #EAB308 !important;
+            transform: scale(1.05);
+            display: inline-block;
+        }
+
+        /* شريط تقدم الغنة */
+        @keyframes fill-ghunnah {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .animate-ghunnah-bar {
+            animation: fill-ghunnah 1.2s ease-in-out;
+        }
+
+        /* فئات تلوين أحكام التجويد المتوافقة */
+        .rule-qalqalah { background-color: #DBEAFE !important; color: #1E40AF !important; border-bottom: 2px solid #3B82F6 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-izhar { background-color: #DCFCE7 !important; color: #166534 !important; border-bottom: 2px solid #22C55E !important; border-radius: 4px; padding: 0 2px; }
+        .rule-idgham { background-color: #F3E8FF !important; color: #6B21A8 !important; border-bottom: 2px solid #A855F7 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-iqlab { background-color: #CCFBF1 !important; color: #115E59 !important; border-bottom: 2px solid #14B8A6 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-ikhfa { background-color: #FFEDD5 !important; color: #9A3412 !important; border-bottom: 2px solid #F97316 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-imalah {
+            background-color: #FFE4E6 !important;
+            color: #9F1239 !important;
+            border-bottom: 3px solid #F43F5E !important;
+            border-radius: 4px;
+            padding: 0 4px;
+            position: relative;
+        }
+        .rule-imalah::after {
+            content: '•';
+            position: absolute;
+            bottom: -0.65em;
+            left: 32%;
+            font-size: 1.1em;
+            color: #E11D48;
+            pointer-events: none;
+            line-height: 1;
+        }
+        .rule-madd { background-color: #E0E7FF !important; color: #3730A3 !important; border-bottom: 2px solid #6366F1 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-ghunnah { background-color: #FEF08A !important; color: #854D0E !important; border-bottom: 2px solid #EAB308 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-lathawi { background-color: #FCE7F3 !important; color: #9D174D !important; border-bottom: 2px solid #EC4899 !important; border-radius: 4px; padding: 0 2px; }
+        .rule-jeem { background-color: #CFFAFE !important; color: #155E75 !important; border-bottom: 2px solid #06B6D4 !important; border-radius: 4px; padding: 0 2px; }
+
+        .tajweed-token, .qalqalah-token, .lathawi-token, .jeem-token, .s8-token, .s9-token {
+            display: inline;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+            padding: 0 3px;
+            box-decoration-break: clone;
+            -webkit-box-decoration-break: clone;
+        }
+        .tajweed-token:hover, .qalqalah-token:hover, .lathawi-token:hover, .jeem-token:hover, .s8-token:hover, .s9-token:hover {
+            filter: brightness(0.95);
+        }
+        .tajweed-token.token-active-single, .qalqalah-token.token-active-single, .s8-token.token-active-single, .s9-token.token-active-single {
+            outline: 2px solid #D4AF37;
+            outline-offset: 1px;
+            box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+        }
+
+        /* أداة رسم الشروحات على صور المصحف */
+        .annotation-canvas-container {
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.75rem;
+            background: #FDFBF7;
+        }
+        .annotation-canvas-container canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .zoom-active {
+            transform: scale(1.6);
+            transform-origin: center center;
+            transition: transform 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 4.8rem 1rem 3.5rem 1rem;
+                overflow-y: auto;
+                justify-content: flex-start;
+            }
+        }
+    </style>
+    <!-- مكتبة PDF.js لعرض المصاحف الأصلية عالية الدقة بدون تشويه للخط أو علامات الضبط -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
+
+    <style>
+        /* أنماط مستعرض المصحف والتلاوة الصوتية الموحد */
+        .mushaf-viewport-custom::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .mushaf-viewport-custom::-webkit-scrollbar-track {
+            background: #E5E7EB;
+        }
+        .mushaf-viewport-custom::-webkit-scrollbar-thumb {
+            background: #065F46;
+            border-radius: 4px;
+        }
+        .tool-btn.active {
+            background-color: #065F46 !important;
+            color: #FFFFFF !important;
+            border-color: #D4AF37 !important;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.4);
+        }
+        .color-dot.active-color {
+            outline: 3px solid #065F46;
+            outline-offset: 1px;
+            transform: scale(1.15);
+        }
+        .mushaf-tab.active-tab {
+            background-color: #D4AF37 !important;
+            color: #022C22 !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        #pdf-annotation-canvas {
+            mix-blend-mode: multiply;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-emerald-800 selection:text-white">
+
+    <!-- شريط التحكم العلوي -->
+    <header class="fixed top-0 left-0 right-0 z-50 flex flex-wrap items-center justify-between gap-2 px-3 md:px-6 py-2.5 bg-cream-50/95 backdrop-blur-md border-b border-cream-200 shadow-sm">
+        <div class="flex items-center gap-2.5">
+            <span class="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-800 text-gold-400 font-quran text-xl font-bold shadow">﷽</span>
+            <div>
+                <h1 class="text-sm md:text-base font-bold text-emerald-950 leading-tight">أساسيات التلاوة (رواية ورش عن نافع)</h1>
+                <p class="text-[11px] text-gold-600 font-medium">مصحف المدينة النبوية (ضبط مجمع الملك فهد) • الحزب الستون</p>
+            </div>
+        </div>
+
+        <!-- شارة ضبط المصحف المعتمد -->
+        <div class="flex items-center bg-cream-200/90 px-3 py-1.5 rounded-xl border border-gold-400/50 shadow-inner text-xs font-bold text-emerald-950 gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-700 animate-pulse"></span>
+            <span>ضبط مصحف المدينة (ورش - مجمع الملك فهد)</span>
+        </div>
+
+        <!-- أدوات العارض السريعة -->
+        <div class="flex items-center gap-1.5 md:gap-2">
+            <button onclick="toggleShortcutsModal()" title="اختصارات لوحة المفاتيح (؟)" class="flex items-center gap-1 px-2.5 py-1.5 text-xs md:text-sm font-bold text-emerald-900 bg-cream-200 hover:bg-cream-300 rounded-lg transition cursor-pointer">
+                <span>⌨️</span>
+                <span class="hidden md:inline">اختصارات</span>
+            </button>
+            <button onclick="resetAllInteractions()" title="إعادة ضبط (R)" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs md:text-sm font-medium text-emerald-900 bg-cream-200 hover:bg-cream-300 rounded-lg transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span class="hidden md:inline">إعادة ضبط</span>
+            </button>
+            <button onclick="toggleFullScreen()" title="ملء الشاشة (F)" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs md:text-sm font-medium text-white bg-emerald-800 hover:bg-emerald-900 rounded-lg shadow transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                <span class="hidden md:inline">ملء الشاشة</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- شريط التنقل الجانبي (9 شرائح تعليمية متكاملة) -->
+    <nav class="fixed right-2 md:right-5 top-1/2 -translate-y-1/2 z-50 flex flex-col items-center gap-2.5 bg-white/90 backdrop-blur-sm p-2 rounded-full border border-cream-200 shadow-md">
+        <button onclick="navigateSlide(-1)" title="الشريحة السابقة (↑ / PageUp)" class="p-1 text-emerald-800 hover:bg-cream-200 rounded-full transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
+        </button>
+        
+        <div id="nav-dots" class="flex flex-col gap-2 my-1">
+            <button onclick="goToSlide(0)" class="nav-dot w-2.5 h-2.5 rounded-full bg-emerald-800 scale-125 transition-all cursor-pointer" title="1. لماذا أتعلم التجويد؟"></button>
+            <button onclick="goToSlide(1)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="2. مقارنة المصاحف (المحمدي والمدينة)"></button>
+            <button onclick="goToSlide(2)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="3. علامات ومفاتيح القراءة"></button>
+            <button onclick="goToSlide(3)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="4. فقه الوقف عند ضيق النفس"></button>
+            <button onclick="goToSlide(4)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="5. النون والميم المشددتان (الغنة)"></button>
+            <button onclick="goToSlide(5)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="6. القلقلة (قطب جد)"></button>
+            <button onclick="goToSlide(6)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="7. تصحيح المخارج (اللثوية والجيم)"></button>
+            <button onclick="goToSlide(7)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="8. أحكام النون الساكنة والتنوين"></button>
+            <button onclick="goToSlide(8)" class="nav-dot w-2.5 h-2.5 rounded-full bg-cream-300 hover:bg-gold-400 transition-all cursor-pointer" title="9. المدود والإمالة (سورة الضحى)"></button>
+        </div>
+
+        <button onclick="navigateSlide(1)" title="الشريحة التالية (↓ / Space)" class="p-1 text-emerald-800 hover:bg-cream-200 rounded-full transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+        </button>
+    </nav>
+
+    <!-- شريط الإشعار الحي للعارض (Toast) -->
+    <div id="presenter-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-emerald-950/90 text-gold-400 border border-gold-400/50 px-4 py-1.5 rounded-full text-xs md:text-sm font-bold shadow-lg flex items-center gap-2">
+        <span id="presenter-toast-icon">✨</span>
+        <span id="presenter-toast-text">تم</span>
+    </div>
+
+    <!-- بطاقة فاحص الحكم عند النقر المباشر على الكلمة -->
+    <div id="token-inspector" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-lg w-11/12 bg-white/95 backdrop-blur-md border-2 border-emerald-800/30 rounded-2xl p-3.5 shadow-2xl transition-all duration-300">
+        <div class="flex items-center justify-between border-b border-cream-200 pb-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span id="inspector-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-900">الحكم</span>
+                <span id="inspector-word" class="mushaf-text text-xl font-bold text-emerald-950">الكلمة</span>
+            </div>
+            <button onclick="closeTokenInspector()" class="text-gray-400 hover:text-gray-700 p-1 rounded-full cursor-pointer">✕</button>
+        </div>
+        <p id="inspector-desc" class="text-xs md:text-sm text-gray-700 leading-relaxed"></p>
+    </div>
+
+    <!-- حاوية الشرائح الرئيسية -->
+    <main id="slidesContainer" class="slides-container">
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 1: لماذا أتعلم التجويد قبل الحفظ؟ -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-0">
+            <div class="slide-content-wrapper max-w-5xl text-center space-y-4">
+                <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-800/10 text-emerald-900 font-bold text-sm border border-emerald-800/20">
+                    الخطوة الأولى نحو إتقان التلاوة والحفظ برواية ورش عن نافع
+                </div>
+                
+                <h2 class="text-3xl md:text-5xl font-extrabold text-emerald-950 tracking-tight">
+                    لماذا أتعلم <span class="text-gold-600 underline decoration-gold-400/50 decoration-4 underline-offset-8">التجويد</span> قبل الحفظ؟
+                </h2>
+                
+                <p class="text-gray-600 text-sm md:text-base max-w-2xl mx-auto">
+                    اضغط على كل بطاقة لاستكشاف الثمرة التي نجنيها عندما نُصحح تلاوتنا منذ البداية:
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-5 text-right mt-2">
+                    <!-- بطاقة 1 -->
+                    <div onclick="toggleCard(this)" class="motivation-card group cursor-pointer bg-white p-4 md:p-5 rounded-2xl border-2 border-cream-200 hover:border-gold-400 shadow-sm hover:shadow-md transition-all duration-300">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-gold-500 transition">1</span>
+                                <h3 class="text-lg md:text-xl font-bold text-emerald-950">امتثالاً لأمر الله تعالى</h3>
+                            </div>
+                            <span class="status-badge text-xs px-2.5 py-1 rounded-full bg-cream-100 text-gray-500 font-medium">اضغط للكشف</span>
+                        </div>
+                        <div class="card-details hidden mt-3 pt-3 border-t border-cream-200 text-gray-700 space-y-2">
+                            <p class="mushaf-text text-2xl text-emerald-900 text-center bg-cream-50 py-2 rounded-lg border border-cream-200">
+                                ﴿ وَرَتِّلِ الْقُرْءَانَ تَرْتِيلًا ﴾
+                            </p>
+                            <p class="text-xs md:text-sm leading-relaxed">
+                                قال علي بن أبي طالب رضي الله عنه: «الترتيل هو تجويد الحروف ومعرفة الوقوف»؛ فالله أمرنا بتلاوته على الوجه الصحيح الذي أُنزل به.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- بطاقة 2 -->
+                    <div onclick="toggleCard(this)" class="motivation-card group cursor-pointer bg-white p-4 md:p-5 rounded-2xl border-2 border-cream-200 hover:border-gold-400 shadow-sm hover:shadow-md transition-all duration-300">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-gold-500 transition">2</span>
+                                <h3 class="text-lg md:text-xl font-bold text-emerald-950">اقتداءً بالنبي ﷺ</h3>
+                            </div>
+                            <span class="status-badge text-xs px-2.5 py-1 rounded-full bg-cream-100 text-gray-500 font-medium">اضغط للكشف</span>
+                        </div>
+                        <div class="card-details hidden mt-3 pt-3 border-t border-cream-200 text-gray-700 space-y-2">
+                            <p class="text-xs md:text-sm leading-relaxed">
+                                هكذا وصل إلينا القرآن بالتلقي والمشافهة جيلاً بعد جيل؛ وقال ﷺ: <span class="font-bold text-emerald-900">«الماهر بالقرآن مع السفرة الكرام البررة»</span>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- بطاقة 3 -->
+                    <div onclick="toggleCard(this)" class="motivation-card group cursor-pointer bg-white p-4 md:p-5 rounded-2xl border-2 border-cream-200 hover:border-gold-400 shadow-sm hover:shadow-md transition-all duration-300">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-gold-500 transition">3</span>
+                                <h3 class="text-lg md:text-xl font-bold text-emerald-950">صون اللسان عن اللحن</h3>
+                            </div>
+                            <span class="status-badge text-xs px-2.5 py-1 rounded-full bg-cream-100 text-gray-500 font-medium">اضغط للكشف</span>
+                        </div>
+                        <div class="card-details hidden mt-3 pt-3 border-t border-cream-200 text-gray-700 space-y-2">
+                            <p class="text-xs md:text-sm leading-relaxed">
+                                الحفظ السليم من البداية أيسر وأرسخ من تصحيح الخطأ بعد رسوخه، ويحمينا من تغيير المعاني (كالخلط بين <strong>الذال والزاي</strong> أو <strong>الطاء والتاء</strong> أو <strong>القاف والكاف</strong>).
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- بطاقة 4 -->
+                    <div onclick="toggleCard(this)" class="motivation-card group cursor-pointer bg-white p-4 md:p-5 rounded-2xl border-2 border-cream-200 hover:border-gold-400 shadow-sm hover:shadow-md transition-all duration-300">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-gold-500 transition">4</span>
+                                <h3 class="text-lg md:text-xl font-bold text-emerald-950">استشعار حلاوة التدبر</h3>
+                            </div>
+                            <span class="status-badge text-xs px-2.5 py-1 rounded-full bg-cream-100 text-gray-500 font-medium">اضغط للكشف</span>
+                        </div>
+                        <div class="card-details hidden mt-3 pt-3 border-t border-cream-200 text-gray-700 space-y-2">
+                            <p class="text-xs md:text-sm leading-relaxed">
+                                عندما ينطلق اللسان بالقراءة الصحيحة دون تردد أو تلعثم، يتفرغ الذهن لاستحضار المعاني واستشعار هيبة كلام الله والخشوع في الصلاة.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 2: التعرف على المصاحف (المصحف المحمدي ومصحف المدينة) - مقارنة بالصور التفاعلية وأدوات الرسم -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-1">
+            <div class="slide-content-wrapper max-w-6xl space-y-3">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gold-600 bg-gold-400/15 px-3 py-1 rounded-full">النشاط التمهيدي: المقارنة البصرية</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">
+                        التعرف على المصاحف: <span class="text-emerald-800">المصحف المحمدي</span> و <span class="text-emerald-800">مصحف المدينة</span>
+                    </h2>
+                    <p class="text-xs md:text-sm text-gray-600">قارن بين رسم الصفحة في المصحفين لورش؛ يمكنك استخدام أدوات التحديد والتأطير المباشرة للشرح، أو رفع لقطاتك المخصصة:</p>
+                </div>
+
+                <!-- شريط أدوات الرسم والتأطير والتكبير للملقي -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2 rounded-2xl border border-cream-200 shadow-sm text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-gray-600">أداة الشرح:</span>
+                        <button onclick="setAnnotationTool('highlight')" id="tool-btn-highlight" class="tool-btn px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold border border-emerald-400 cursor-pointer">
+                            🖌️ قلم تمييز (Highlighter)
+                        </button>
+                        <button onclick="setMushafAnnotationTool('box')" id="tool-btn-box" class="tool-btn px-2.5 py-1 rounded-lg bg-cream-100 text-gray-700 border border-gray-300 hover:bg-cream-200 cursor-pointer">
+                            ▢ إطار مستطيل (Box)
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-gray-600">لون التمييز:</span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="setAnnotationColor('#FACC15', 'yellow')" class="color-dot w-6 h-6 rounded-full bg-yellow-400 border-2 border-yellow-600 cursor-pointer" title="أصفر"></button>
+                            <button onclick="setAnnotationColor('#22C55E', 'green')" class="color-dot w-6 h-6 rounded-full bg-green-500 border-2 border-transparent cursor-pointer" title="أخضر"></button>
+                            <button onclick="setAnnotationColor('#EF4444', 'red')" class="color-dot w-6 h-6 rounded-full bg-red-500 border-2 border-transparent cursor-pointer" title="أحمر"></button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleZoomImages()" id="zoom-toggle-btn" class="px-3 py-1 bg-cream-200 hover:bg-cream-300 text-emerald-900 font-bold rounded-lg border border-cream-300 transition cursor-pointer">
+                            🔍 تكبير التفاصيل (Zoom)
+                        </button>
+                        <button onclick="clearAllAnnotations()" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg border border-rose-200 transition cursor-pointer">
+                            🗑️ مسح الرسومات
+                        </button>
+                    </div>
+                </div>
+
+                <!-- حاويتا الصور جنباً إلى جنب مع طبقة Canvas تفاعلية للشرح -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- الحاوية 1: المصحف المحمدي (المغربي) -->
+                    <div class="mushaf-frame p-3.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-cream-200 pb-2 mb-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-amber-600"></span>
+                                <h3 class="font-bold text-sm md:text-base text-emerald-950">1. المصحف المحمدي (الخط المغربي المبسوط)</h3>
+                            </div>
+                            <label class="text-[11px] px-2.5 py-1 bg-cream-100 hover:bg-gold-400 hover:text-white rounded-lg border border-gold-400/50 cursor-pointer font-bold transition">
+                                📤 تحميل صورة
+                                <input type="file" accept="image/*" class="hidden" onchange="loadCustomImage(this, 'canvas-muhammadi', 'img-muhammadi-preview')">
+                            </label>
+                        </div>
+
+                        <div id="wrapper-muhammadi" class="annotation-canvas-container relative w-full h-[290px] border-2 border-dashed border-amber-300 rounded-xl flex items-center justify-center overflow-hidden bg-cream-50/60" ondragover="event.preventDefault()" ondrop="handleDropImage(event, 'canvas-muhammadi', 'img-muhammadi-preview')">
+                            <img id="img-muhammadi-preview" src="./mushaf-muhammadi.png" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\' viewBox=\'0 0 600 400\'><rect width=\'600\' height=\'400\' fill=\'%23FFFDF8\' stroke=\'%23B59020\' stroke-width=\'4\'/><text x=\'300\' y=\'140\' font-family=\'Amiri, serif\' font-size=\'26\' fill=\'%23065F46\' text-anchor=\'middle\' font-weight=\'bold\'>المصحف المحمدي الشريف</text><text x=\'300\' y=\'190\' font-family=\'Amiri, serif\' font-size=\'20\' fill=\'%23991B1B\' text-anchor=\'middle\'>رواية ورش عن نافع بالخط المغربي المبسوط</text><text x=\'300\' y=\'230\' font-family=\'sans-serif\' font-size=\'14\' fill=\'%23666\' text-anchor=\'middle\'>اسحب وأفلت لقطة من المصحف المحمدي هنا أو انقر لتحميلها</text><rect x=\'180\' y=\'270\' width=\'240\' height=\'40\' rx=\'8\' fill=\'%23D4AF37\' opacity=\'0.2\' stroke=\'%23D4AF37\'/><text x=\'300\' y=\'295\' font-family=\'sans-serif\' font-size=\'13\' fill=\'%238F6F12\' font-weight=\'bold\' text-anchor=\'middle\'>صـه (وقف الهبطي) • نقطة الإمالة الحمراء</text></svg>';" class="max-h-full max-w-full object-contain pointer-events-none transition-transform duration-300">
+                            <canvas id="canvas-muhammadi" width="550" height="290"></canvas>
+                        </div>
+
+                        <p class="text-[11px] text-gray-500 mt-2 text-center">
+                            * يتميز بالخط المغربي المبسوط الأصيل، ونقط الإمالة الحمراء أسفل الحرف، وعلامة الوقف «صـه» المعتمدة لورش.
+                        </p>
+                    </div>
+
+                    <!-- الحاوية 2: مصحف المدينة برواية ورش -->
+                    <div class="mushaf-frame p-3.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-cream-200 pb-2 mb-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-emerald-700"></span>
+                                <h3 class="font-bold text-sm md:text-base text-emerald-950">2. مصحف المدينة برواية ورش (مجمع الملك فهد)</h3>
+                            </div>
+                            <label class="text-[11px] px-2.5 py-1 bg-cream-100 hover:bg-emerald-800 hover:text-white rounded-lg border border-emerald-700/50 cursor-pointer font-bold transition">
+                                📤 تحميل صورة
+                                <input type="file" accept="image/*" class="hidden" onchange="loadCustomImage(this, 'canvas-madinah', 'img-madinah-preview')">
+                            </label>
+                        </div>
+
+                        <div id="wrapper-madinah" class="annotation-canvas-container relative w-full h-[290px] border-2 border-dashed border-emerald-400 rounded-xl flex items-center justify-center overflow-hidden bg-cream-50/60" ondragover="event.preventDefault()" ondrop="handleDropImage(event, 'canvas-madinah', 'img-madinah-preview')">
+                            <img id="img-madinah-preview" src="./mushaf-madinah.png" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\' viewBox=\'0 0 600 400\'><rect width=\'600\' height=\'400\' fill=\'%23FFFFFF\' stroke=\'%23065F46\' stroke-width=\'4\'/><text x=\'300\' y=\'140\' font-family=\'Scheherazade New, serif\' font-size=\'26\' fill=\'%23065F46\' text-anchor=\'middle\' font-weight=\'bold\'>مصحف المدينة النبوية (ورش)</text><text x=\'300\' y=\'190\' font-family=\'Scheherazade New, serif\' font-size=\'20\' fill=\'%23111827\' text-anchor=\'middle\'>مجمع الملك فهد لطباعة المصحف الشريف</text><text x=\'300\' y=\'230\' font-family=\'sans-serif\' font-size=\'14\' fill=\'%23666\' text-anchor=\'middle\'>اسحب وأفلت لقطة من مصحف المدينة لورش هنا أو انقر لتحميلها</text><rect x=\'180\' y=\'270\' width=\'240\' height=\'40\' rx=\'8\' fill=\'%23065F46\' opacity=\'0.15\' stroke=\'%23065F46\'/><text x=\'300\' y=\'295\' font-family=\'sans-serif\' font-size=\'13\' fill=\'%23065F46\' font-weight=\'bold\' text-anchor=\'middle\'>رسم النسخ العثماني المتقن • صـه للهبطي</text></svg>';" class="max-h-full max-w-full object-contain pointer-events-none transition-transform duration-300">
+                            <canvas id="canvas-madinah" width="550" height="290"></canvas>
+                        </div>
+
+                        <p class="text-[11px] text-gray-500 mt-2 text-center">
+                            * يتميز بخط النسخ العثماني المتقن لعثمان طه، ونقطة الإمالة السوداء الدقيقة، وعلامة الوقف «صـه» المعتمدة لورش.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 3: مفاتيح القراءة وعلامات الضبط في مصحف المدينة لورش -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-2">
+            <div class="slide-content-wrapper max-w-6xl space-y-3">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gold-600 bg-gold-400/15 px-3 py-1 rounded-full">النشاط الثاني: مفاتيح الضبط القرآني</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">
+                        أتعرف على علامات <span class="text-emerald-800 underline decoration-gold-400">مصحف المدينة برواية ورش</span>
+                    </h2>
+                    <p class="text-xs md:text-sm text-gray-600">اضغط على أي علامة أو كلمة مميزة في الآيات التالية لاستكشاف القاعدة الصوتية وطريقة نطقها لورش:</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                    <!-- لوحة المصحف التفاعلية (7 أعمدة) -->
+                    <div class="lg:col-span-7 mushaf-frame p-4 md:p-6 text-center">
+                        <div class="border-b-2 border-gold-400/40 pb-2 mb-3 flex justify-between items-center text-xs md:text-sm text-emerald-900 font-bold">
+                            <span>سُورَةُ الأَعْلَى / الضُّحَى / اللَّيْلِ</span>
+                            <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900">مصحف المدينة (مجمع الملك فهد)</span>
+                        </div>
+
+                        <div class="mushaf-text text-2xl md:text-3xl leading-[2.6] text-gray-900 space-y-3">
+                            <!-- 1. نقل حركة الهمزة -->
+                            <div class="relative inline-block">
+                                <span>﴿ </span>
+                                <button onclick="showMushafInfo('naql')" class="hotspot-pulse inline-flex items-center px-3 py-0.5 mx-1 rounded-lg bg-amber-100/80 border-2 border-gold-500 text-emerald-950 font-bold hover:bg-gold-400 hover:text-white transition cursor-pointer" title="اضغط لشرح نقل حركة الهمزة">
+                                    قَدَ اَفْلَحَ
+                                </button>
+                                <span>مَن تَزَكَّىٰ ﴾</span>
+                            </div>
+                            <br>
+
+                            <!-- 2. علامة الوقف «صـه» المعتمدة لورش وعلامة المد -->
+                            <div class="relative inline-block">
+                                <span>﴿ وَالَّذِي أَخْرَجَ الْمَرْعَىٰ </span>
+                                <button onclick="showMushafInfo('waqf')" class="hotspot-pulse inline-flex items-center justify-center px-2.5 py-0.5 mx-1 rounded-full bg-emerald-100 border-2 border-emerald-700 text-emerald-900 text-base font-bold hover:bg-emerald-800 hover:text-white transition cursor-pointer" title="اضغط لشرح علامة الوقف صـه">
+                                    <span class="waqf-sign">صـه</span>
+                                </button>
+                                <span>فَجَعَلَهُۥ </span>
+                                <button onclick="showMushafInfo('madd')" class="hotspot-pulse inline-flex items-center px-3 py-0.5 mx-1 rounded-lg bg-blue-50 border-2 border-blue-500 text-blue-900 font-bold hover:bg-blue-600 hover:text-white transition cursor-pointer" title="اضغط لشرح علامة المد المشبع">
+                                    غُثَـآءً
+                                </button>
+                                <span>اَحْوَىٰ ﴾</span>
+                            </div>
+                            <br>
+
+                            <!-- 3. نقطة الإمالة أسفل الحرف -->
+                            <div class="relative inline-block">
+                                <span>﴿ وَالضُّحَىٰ <span class="ayah-num">١</span> وَاليْلِ إِذَا </span>
+                                <button onclick="showMushafInfo('imalah')" class="hotspot-pulse inline-flex items-center px-3 py-0.5 mx-1 rounded-lg bg-rose-50 border-2 border-rose-500 text-rose-900 font-bold hover:bg-rose-600 hover:text-white transition cursor-pointer" title="اضغط لشرح نقطة الإمالة">
+                                    <span class="relative inline-block">سَجَىٰ<span class="absolute -bottom-1 left-1/3 -translate-x-1/2 w-1.5 h-1.5 bg-rose-700 rounded-full shadow-sm"></span></span>
+                                </button>
+                                <span><span class="ayah-num">٢</span> مَا وَدَّعَكَ رَبُّكَ وَمَا </span>
+                                <button onclick="showMushafInfo('imalah')" class="inline-flex items-center px-3 py-0.5 mx-1 rounded-lg bg-rose-50/70 border border-rose-400 text-rose-900 font-bold hover:bg-rose-600 hover:text-white transition cursor-pointer" title="اضغط لشرح نقطة الإمالة">
+                                    <span class="relative inline-block">قَلَىٰ<span class="absolute -bottom-1 left-1/3 -translate-x-1/2 w-1.5 h-1.5 bg-rose-700 rounded-full shadow-sm"></span></span>
+                                </button>
+                                <span>﴾</span>
+                            </div>
+                            <br>
+
+                            <!-- 4. همزة الوصل لورش (نقطة الابتداء) -->
+                            <div class="relative inline-block">
+                                <span>﴿ بِسْمِ </span>
+                                <button onclick="showMushafInfo('wasl')" class="hotspot-pulse inline-flex items-center px-2.5 py-0.5 mx-1 rounded-lg bg-purple-50 border-2 border-purple-500 text-purple-900 font-bold hover:bg-purple-600 hover:text-white transition cursor-pointer" title="اضغط لشرح همزة الوصل لورش">
+                                    <span class="font-bold">اللَّهِ</span>
+                                </button>
+                                <span>الرَّحْمَٰنِ الرَّحِيمِ ﴾</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-cream-200 flex flex-wrap justify-center gap-2 text-xs">
+                            <button onclick="showMushafInfo('naql')" class="px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-bold cursor-pointer hover:bg-amber-200 transition">1. نقل الحركة</button>
+                            <button onclick="showMushafInfo('waqf')" class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 font-bold cursor-pointer hover:bg-emerald-200 transition">2. علامة الوقف «صـه»</button>
+                            <button onclick="showMushafInfo('madd')" class="px-2.5 py-1 rounded bg-blue-100 text-blue-900 font-bold cursor-pointer hover:bg-blue-200 transition">3. علامة المد (~)</button>
+                            <button onclick="showMushafInfo('imalah')" class="px-2.5 py-1 rounded bg-rose-100 text-rose-900 font-bold cursor-pointer hover:bg-rose-200 transition">4. نقطة الإمالة أسفل الحرف</button>
+                            <button onclick="showMushafInfo('wasl')" class="px-2.5 py-1 rounded bg-purple-100 text-purple-900 font-bold cursor-pointer hover:bg-purple-200 transition">5. همزة الوصل لورش (نقطة الابتداء)</button>
+                        </div>
+                    </div>
+
+                    <!-- لوحة الشرح التفاعلية (5 أعمدة) -->
+                    <div class="lg:col-span-5">
+                        <div id="mushaf-info-panel" class="bg-white p-5 md:p-6 rounded-2xl border-2 border-emerald-800/20 shadow-lg min-h-[300px] flex flex-col justify-center">
+                            <div class="text-center space-y-3">
+                                <div class="w-12 h-12 mx-auto rounded-full bg-cream-100 text-gold-600 flex items-center justify-center text-xl font-bold">
+                                    ؟
+                                </div>
+                                <h3 class="text-lg md:text-xl font-bold text-emerald-950">اختر علامة من صفحة المصحف</h3>
+                                <p class="text-gray-600 text-xs md:text-sm leading-relaxed">
+                                    انقر على أي علامة أو زر ملون في المصحف المجاور لترى تفاصيل ضبطها وقاعدتها الصوتية المعتمدة في مصحف المدينة برواية ورش.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 4: فقه الوقف (كيف أقف إذا انقطع نفسي أو عند علامة الوقف؟) -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-3">
+            <div class="slide-content-wrapper max-w-6xl space-y-4">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-800/10 px-3 py-1 rounded-full">النشاط الثالث: مهارة الوقف القرآني</span>
+                    <h2 class="text-2xl md:text-4xl font-extrabold text-emerald-950 mt-1">فقه الوقف: كيف أقف عند ضيق النفس؟</h2>
+                    
+                    <!-- شريط القاعدة الذهبية الكبرى -->
+                    <div class="inline-block mt-2 px-5 py-2 bg-gradient-to-r from-amber-500/10 via-emerald-800/15 to-amber-500/10 border border-emerald-800/30 rounded-full">
+                        <span class="text-xs md:text-sm font-black text-emerald-950">
+                            القاعدة الذهبية: «العربُ لا تبدأُ بساكن، ولا تقفُ على متحرّك»
+                        </span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+                    
+                    <!-- الحالة 1: الوقف بالسكون المحض -->
+                    <div class="bg-white rounded-2xl p-5 border-2 border-cream-200 shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold">الحالة الأولى</span>
+                                <span class="text-xs text-gray-400">الفتحة / الضمة / الكسرة</span>
+                            </div>
+                            <h3 class="text-lg md:text-xl font-bold text-emerald-950 mb-1">الوقف بالسكون المحض</h3>
+                            <p class="text-xs text-gray-600 mb-3">إذا كانت نهاية الكلمة حركة، نحذف الحركة تماماً ونقف بالسكون المجرد مع إظهار صفة الحرف (كالقلقلة إن كان من قطب جد).</p>
+                            
+                            <div id="waqf-box-1" class="bg-cream-50 border-2 border-cream-200 rounded-xl p-3.5 text-center transition-all duration-300">
+                                <span id="waqf-state-1" class="text-xs font-bold text-emerald-700 block mb-1">حالة الوصل (الاستمرار):</span>
+                                <div id="waqf-word-1" class="mushaf-text text-3xl md:text-4xl text-gray-900 font-bold my-1.5">الْعَالَمِينَ</div>
+                                <p id="waqf-desc-1" class="text-xs text-gray-500">ننطق النون مفتوحة (نَ) في حالة الوصل</p>
+                            </div>
+                            
+                            <div class="mt-2.5 flex justify-center gap-1.5 text-[11px]">
+                                <span class="text-gray-400">أمثلة الحزب 60:</span>
+                                <button onclick="setWaqfExample(1, 'الْفَلَقِ', 'الْفَلَقْ', 'قاف مقلقلة عند الوقف بالسكون')" class="underline hover:text-emerald-800 cursor-pointer">الْفَلَقِ</button>
+                                <span>•</span>
+                                <button onclick="setWaqfExample(1, 'كَبَدٍ', 'كَبَدْ', 'دال مقلقلة عند الوقف بالسكون')" class="underline hover:text-emerald-800 cursor-pointer">كَبَدٍ</button>
+                            </div>
+                        </div>
+
+                        <button onclick="toggleWaqf(1)" id="waqf-btn-1" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs md:text-sm shadow transition cursor-pointer">
+                            محاكاة الوقف على الكلمة ⏸
+                        </button>
+                    </div>
+
+                    <!-- الحالة 2: إبدال التاء المربوطة هاءً -->
+                    <div class="bg-white rounded-2xl p-5 border-2 border-cream-200 shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">الحالة الثانية</span>
+                                <span class="text-xs text-gray-400">التاء المربوطة (ـة / ة)</span>
+                            </div>
+                            <h3 class="text-lg md:text-xl font-bold text-emerald-950 mb-1">إبدال التاء المربوطة هاءً</h3>
+                            <p class="text-xs text-gray-600 mb-3">أي تاء مربوطة (مهما كانت حركتها أو تنوينها فتحاً أو ضماً أو كسراً) تتحول وجوباً عند الوقف إلى <strong>هاء ساكنة مهموسة</strong>.</p>
+                            
+                            <div id="waqf-box-2" class="bg-cream-50 border-2 border-cream-200 rounded-xl p-3.5 text-center transition-all duration-300">
+                                <span id="waqf-state-2" class="text-xs font-bold text-emerald-700 block mb-1">حالة الوصل (الاستمرار):</span>
+                                <div id="waqf-word-2" class="mushaf-text text-3xl md:text-4xl text-gray-900 font-bold my-1.5">الْقَارِعَةُ</div>
+                                <p id="waqf-desc-2" class="text-xs text-gray-500">ننطقها تاءً مضمومة (تُ) عند الوصل</p>
+                            </div>
+
+                            <div class="mt-2.5 flex justify-center gap-1.5 text-[11px]">
+                                <span class="text-gray-400">أمثلة الحزب 60:</span>
+                                <button onclick="setWaqfExample(2, 'الْغَاشِيَةِ', 'الْغَاشِيَهْ', 'تتحول إلى هاء ساكنة')" class="underline hover:text-emerald-800 cursor-pointer">الْغَاشِيَةِ</button>
+                                <span>•</span>
+                                <button onclick="setWaqfExample(2, 'خَاشِعَةٌ', 'خَاشِعَهْ', 'تنوين الضم يبدل هاء ساكنة')" class="underline hover:text-emerald-800 cursor-pointer">خَاشِعَةٌ</button>
+                            </div>
+                        </div>
+
+                        <button onclick="toggleWaqf(2)" id="waqf-btn-2" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs md:text-sm shadow transition cursor-pointer">
+                            محاكاة الوقف على الكلمة ⏸
+                        </button>
+                    </div>
+
+                    <!-- الحالة 3: مد العوض في التنوين المنصوب -->
+                    <div class="bg-white rounded-2xl p-5 border-2 border-cream-200 shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-xs font-bold">الحالة الثالثة</span>
+                                <span class="text-xs text-gray-400">تنوين الفتح (ـًا / ـاءً)</span>
+                            </div>
+                            <h3 class="text-lg md:text-xl font-bold text-emerald-950 mb-1">مد العوض (ألفاً حركتين)</h3>
+                            <p class="text-xs text-gray-600 mb-3">التنوين المنصوب (على غير التاء المربوطة) يُحذف لفظاً ويُعوَّض عنه عند الوقف بـ <strong>ألف ممدودة حركتين</strong> كالمد الطبيعي.</p>
+                            
+                            <div id="waqf-box-3" class="bg-cream-50 border-2 border-cream-200 rounded-xl p-3.5 text-center transition-all duration-300">
+                                <span id="waqf-state-3" class="text-xs font-bold text-emerald-700 block mb-1">حالة الوصل (الاستمرار):</span>
+                                <div id="waqf-word-3" class="mushaf-text text-3xl md:text-4xl text-gray-900 font-bold my-1.5">أَفْوَاجًا</div>
+                                <p id="waqf-desc-3" class="text-xs text-gray-500">ننطق نون التنوين (جَنْ) في الوصل</p>
+                            </div>
+
+                            <div class="mt-2.5 flex justify-center gap-1.5 text-[11px]">
+                                <span class="text-gray-400">أمثلة الحزب 60:</span>
+                                <button onclick="setWaqfExample(3, 'غُثَاءً', 'غُثَاءَا', 'مد عوض ألفاً حركتين')" class="underline hover:text-emerald-800 cursor-pointer">غُثَاءً</button>
+                                <span>•</span>
+                                <button onclick="setWaqfExample(3, 'نَاراً', 'نَارَا', 'مد عوض ألفاً حركتين')" class="underline hover:text-emerald-800 cursor-pointer">نَاراً</button>
+                            </div>
+                        </div>
+
+                        <button onclick="toggleWaqf(3)" id="waqf-btn-3" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs md:text-sm shadow transition cursor-pointer">
+                            محاكاة الوقف على الكلمة ⏸
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 5: النون والميم المشددتان (الغنة) — التجربة العملية + سورة الناس -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-4">
+            <div class="slide-content-wrapper max-w-5xl space-y-4">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-3 py-1 rounded-full">النشاط الرابع: التجربة الصوتية الفيزيائية</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">النون والميم المشددتان: سر الغنّة ومخرج الخيشوم</h2>
+                </div>
+
+                <!-- صندوق التجربة العملية الفيزيائية للطلاب (Step-by-Step Experiment) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border-2 border-amber-300 shadow-sm text-right flex flex-col justify-between">
+                        <div>
+                            <span class="inline-block w-7 h-7 rounded-full bg-amber-500 text-white font-black text-center leading-7 text-xs mb-2">١</span>
+                            <h4 class="font-bold text-sm text-emerald-950 mb-1">أغلق أنفك وانطق (نْ / مْ)</h4>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                ضع إصبعيك على أنفك واحبس الهواء وحاول نطق النون أو الميم: <span class="font-bold text-rose-700">ستجد الصوت يختنق تماماً ولا يخرج!</span>
+                            </p>
+                        </div>
+                        <span class="mt-2 text-[11px] font-bold text-amber-800 bg-amber-50 p-1.5 rounded-lg block text-center">الاستنتاج: مخرجهما يعتمد على الأنف</span>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border-2 border-emerald-300 shadow-sm text-right flex flex-col justify-between">
+                        <div>
+                            <span class="inline-block w-7 h-7 rounded-full bg-emerald-700 text-white font-black text-center leading-7 text-xs mb-2">٢</span>
+                            <h4 class="font-bold text-sm text-emerald-950 mb-1">أغلق فمك وانطق (نْ / مْ)</h4>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                أطبق شفتيك وافتح أنفك وانطق النون أو الميم: <span class="font-bold text-emerald-800">ستشعر باهتزاز ورنين خفيف يخرج من الخيشوم = هذه هي الغنة!</span>
+                            </p>
+                        </div>
+                        <span class="mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-50 p-1.5 rounded-lg block text-center">الاستنتاج: الغنة صوت رخيم خيشومي</span>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border-2 border-gold-400 shadow-sm text-right flex flex-col justify-between">
+                        <div>
+                            <span class="inline-block w-7 h-7 rounded-full bg-gold-600 text-white font-black text-center leading-7 text-xs mb-2">٣</span>
+                            <h4 class="font-bold text-sm text-emerald-950 mb-1">القاعدة عند التشديد (نّ / مّ)</h4>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                عند تشديد النون أو الميم، يجب إطالة زمن الغنة وجوباً بمقدار <span class="font-bold text-emerald-900">حركتين كاملتين</span> (أكمل ما تكون).
+                            </p>
+                        </div>
+                        <span class="mt-2 text-[11px] font-bold text-gold-800 bg-gold-50 p-1.5 rounded-lg block text-center">المقدار: حركتان كاملتان</span>
+                    </div>
+                </div>
+
+                <!-- التطبيق التفاعلي: سورة الناس كاملة بالخط العثماني لورش -->
+                <div class="mushaf-frame p-5 md:p-6 text-center">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gold-400/30 pb-2 mb-3">
+                        <span class="text-emerald-900 font-bold text-sm md:text-base">سُورَةُ النَّاسِ — اضغط على الكلمات المشتملة على نون مشددة (نّ) لاكتشافها:</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs bg-cream-100 px-3 py-1 rounded-lg border border-gold-400/40 text-emerald-900 font-bold">
+                                المواضع: <span id="ghunnah-count">0</span> / 7
+                            </span>
+                            <button onclick="revealAllGhunnah()" class="px-3 py-1 bg-gold-500 hover:bg-gold-600 text-white text-xs font-bold rounded-lg transition cursor-pointer">
+                                تلوين الكل
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- مؤشر زمن الغنة -->
+                    <div class="bg-emerald-950 text-white px-4 py-2 rounded-xl flex items-center justify-between gap-4 shadow mb-4">
+                        <span class="text-xs font-medium">مقياس زمن الغنّة (حركتان):</span>
+                        <div class="w-36 md:w-56 h-2.5 bg-emerald-900 rounded-full overflow-hidden border border-gold-400/40">
+                            <div id="ghunnah-meter" class="h-full bg-gold-400 w-0"></div>
+                        </div>
+                    </div>
+
+                    <div class="mushaf-text text-2xl md:text-3xl leading-[2.6] text-gray-900 max-w-4xl mx-auto">
+                        <span>قُلَ اَعُوذُ بِرَبِّ </span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">النَّاسِ</span>
+                        <span><span class="ayah-num">١</span> مَلِكِ </span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">النَّاسِ</span>
+                        <span><span class="ayah-num">٢</span> إِلَٰهِ </span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">النَّاسِ</span>
+                        <span><span class="ayah-num">٣</span> مِن شَرِّ الْوَسْوَاسِ </span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">الْخَنَّاسِ</span>
+                        <span><span class="ayah-num">٤</span> الَّذِي يُوَسْوِسُ فِي صُدُورِ </span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">النَّاسِ</span>
+                        <span><span class="ayah-num">٥</span> مِنَ </span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">الْجِنَّةِ</span>
+                        <span> وَ</span>
+                        <span onclick="toggleGhunnah(this)" class="ghunnah-target">النَّاسِ</span>
+                        <span><span class="ayah-num">٦</span></span>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-cream-200 text-xs text-gray-500 text-right">
+                        * أمثلة الميم المشددة (مّ) بالحزب 60: ﴿ <span onclick="toggleGhunnah(this)" class="ghunnah-target font-bold text-emerald-900">فَأَمَّا</span> مَن ثَقُلَتْ مَوَازِينُهُۥ ﴾ — ﴿ <span onclick="toggleGhunnah(this)" class="ghunnah-target font-bold text-emerald-900">عَمَّ</span> يَتَسَآءَلُونَ ﴾.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 6: القلقلة (قُطْبُ جَدٍّ) — تطبيق على الفلق والإخلاص -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-5">
+            <div class="slide-content-wrapper max-w-5xl space-y-4">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-100 px-3 py-1 rounded-full">النشاط الخامس: نبرة الحروف الساكنة</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">حروف القلقلة: مجموعة في (قُـطْـبُ جَـدٍّ)</h2>
+                    <p class="text-xs md:text-sm text-gray-600 max-w-2xl mx-auto">القلقلة هي <strong>اضطراب الصوت عند النطق بالحرف ساكناً</strong> في مخرجه حتى يُسمع له نبرة قوية تميزه عن السكون الكاتم:</p>
+                </div>
+
+                <!-- بطاقتا مقارنة القلقلة الصغرى والكبرى -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div class="bg-white p-4 rounded-2xl border-2 border-blue-200 shadow-sm text-right">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-xs font-bold">النوع الأول</span>
+                            <span class="text-xs font-bold text-blue-700">وسط الكلمة أو وصلاً</span>
+                        </div>
+                        <h4 class="font-bold text-base text-emerald-950 mb-1">القلقلة الصغرى</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed mb-2">إذا كان حرف القلقلة ساكناً في وسط الكلمة أو في آخرها حالة الوصل دون وقف؛ تكون نبرته خفيفة سريعة.</p>
+                        <div class="bg-blue-50/70 p-2 rounded-xl text-center mushaf-text text-xl text-blue-950 font-bold">
+                            ﴿ <span class="rule-qalqalah">يَلِدْ</span> وَلَمْ ﴾ — ﴿ <span class="rule-qalqalah">خَلَقْنَا</span> ﴾ — ﴿ <span class="rule-qalqalah">يَجِدْكَ</span> ﴾
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border-2 border-blue-400 shadow-sm text-right">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-bold">النوع الثاني</span>
+                            <span class="text-xs font-bold text-blue-800">عند الوقف على الحرف</span>
+                        </div>
+                        <h4 class="font-bold text-base text-emerald-950 mb-1">القلقلة الكبرى</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed mb-2">إذا كان حرف القلقلة متطرفاً في آخر الكلمة ووقفنا عليه بالسكون؛ تكون قلقلته أوضح وأقوى أثراً في الأذن.</p>
+                        <div class="bg-blue-50/70 p-2 rounded-xl text-center mushaf-text text-xl text-blue-950 font-bold">
+                            ﴿ <span class="rule-qalqalah">الْفَلَقِ</span> ➔ الْفَلَقْ ﴾ — ﴿ <span class="rule-qalqalah">أَحَدٌ</span> ➔ أَحَدْ ﴾ — ﴿ <span class="rule-qalqalah">وَقَبَ</span> ➔ وَقَبْ ﴾
+                        </div>
+                    </div>
+                </div>
+
+                <!-- اللوحة التفاعلية: سورة الفلق وسورة الإخلاص -->
+                <div class="mushaf-frame p-5 md:p-6 text-center space-y-3">
+                    <div class="flex items-center justify-between border-b border-cream-200 pb-2">
+                        <span class="font-bold text-sm text-emerald-900">سورة الفلق وسورة الإخلاص — اضغط لتلوين مواضع القلقلة:</span>
+                        <button onclick="toggleQalqalahDemo(this)" id="btn-toggle-qalqalah" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition cursor-pointer">
+                            تلوين أحرف القلقلة
+                        </button>
+                    </div>
+
+                    <div class="mushaf-text text-xl md:text-2xl leading-[2.6] text-gray-900">
+                        <p class="mb-2">
+                            ﴿ قُلَ اَعُوذُ بِرَبِّ <span class="qalqalah-token" data-rule="qalqalah">الْفَلَقِ</span> <span class="ayah-num">١</span> 
+                            مِن شَرِّ مَا <span class="qalqalah-token" data-rule="qalqalah">خَلَقَ</span> <span class="ayah-num">٢</span> 
+                            وَمِن شَرِّ غَاسِقٍ إِذَا <span class="qalqalah-token" data-rule="qalqalah">وَقَبَ</span> <span class="ayah-num">٣</span> 
+                            وَمِن شَرِّ النَّفَّاثَاتِ فِي <span class="qalqalah-token" data-rule="qalqalah">الْعُقَدِ</span> <span class="ayah-num">٤</span> 
+                            وَمِن شَرِّ حَاسِدٍ إِذَا <span class="qalqalah-token" data-rule="qalqalah">حَسَدَ</span> <span class="ayah-num">٥</span> ﴾
+                        </p>
+                        <p class="pt-2 border-t border-cream-200">
+                            ﴿ قُلْ هُوَ اللَّهُ <span class="qalqalah-token" data-rule="qalqalah">أَحَدٌ</span> <span class="ayah-num">١</span> 
+                            اللَّهُ <span class="qalqalah-token" data-rule="qalqalah">الصَّمَدُ</span> <span class="ayah-num">٢</span> 
+                            <span class="qalqalah-token" data-rule="qalqalah">لَمْ يَلِدْ</span> <span class="qalqalah-token" data-rule="qalqalah">وَلَمْ يُولَدْ</span> <span class="ayah-num">٣</span> 
+                            وَلَمْ يَكُن لَّهُۥ كُفُؤاً <span class="qalqalah-token" data-rule="qalqalah">اَحَدٌ</span> <span class="ayah-num">٤</span> ﴾
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 7: تصحيح مخارج شائعة الخطأ (الحروف اللثوية + الجيم) -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-6">
+            <div class="slide-content-wrapper max-w-5xl space-y-4">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-pink-700 bg-pink-100 px-3 py-1 rounded-full">النشاط السادس: سلامة النطق ومخارج الحروف</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">تصحيح مخارج شائعة الخطأ: (اللثوية + الجيم)</h2>
+                    <p class="text-xs md:text-sm text-gray-600">من أكثر الأخطاء التي تغير المعنى القرآني هو الخلط بين المخارج المتقاربة:</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- بطاقة 1: الحروف اللثوية -->
+                    <div class="bg-white p-5 rounded-2xl border-2 border-pink-200 shadow-sm text-right flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-900 text-xs font-bold">المخرج الأول</span>
+                                <span class="text-sm font-black text-pink-700">( ث ، ذ ، ظ )</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-emerald-950 mb-1">الحروف اللثوية الثلاثة</h3>
+                            <p class="text-xs text-gray-600 leading-relaxed mb-3">
+                                تخرج من <strong>طرف اللسان مع أطراف الثنايا العليا</strong>؛ يلزم إخراج طرف اللسان قليلاً لعدم خلطها بحروف الصفير:
+                            </p>
+                            <ul class="text-xs text-gray-700 space-y-1.5 mb-3 bg-pink-50/60 p-2.5 rounded-xl border border-pink-200">
+                                <li>❌ لا تنطق <strong>الذال</strong> زاياً: (الَّذِينَ ➔ الزين) خطأ فاحش!</li>
+                                <li>❌ لا تنطق <strong>الثاء</strong> سيناً: (ثُمَّ ➔ سمّ) خطأ يغير المعنى!</li>
+                                <li>❌ لا تنطق <strong>الظاء</strong> زاي مفخمة: (يَظُنُّ ➔ يزُنّ)!</li>
+                            </ul>
+                        </div>
+                        <button onclick="toggleLetterHighlight('lathawi', this)" class="w-full py-2 bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                            تلوين الحروف اللثوية في الآيات
+                        </button>
+                    </div>
+
+                    <!-- بطاقة 2: حرف الجيم الشديد -->
+                    <div class="bg-white p-5 rounded-2xl border-2 border-cyan-200 shadow-sm text-right flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 text-xs font-bold">المخرج الثاني</span>
+                                <span class="text-sm font-black text-cyan-800">( ج )</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-emerald-950 mb-1">حرف الجيم العربي الشديد</h3>
+                            <p class="text-xs text-gray-600 leading-relaxed mb-3">
+                                يخرج من <strong>وسط اللسان مع ما يحاذيه من الحنك الأعلى</strong> بالالتصاق التام وانحباس الصوت (صفة الشدة):
+                            </p>
+                            <ul class="text-xs text-gray-700 space-y-1.5 mb-3 bg-cyan-50/60 p-2.5 rounded-xl border border-cyan-200">
+                                <li>❌ تجنب نطقها رخوة تجري كالشين الفرنسية (J): مثل (أجْر ➔ أشر)!</li>
+                                <li>❌ تجنب نطقها قاهريّة (G): مثل (الجنة ➔ القنة)!</li>
+                                <li>✓ النطق الفصيح: انحباس الصوت تماماً: (جَ ، جُ ، جِ ، أَجْ).</li>
+                            </ul>
+                        </div>
+                        <button onclick="toggleLetterHighlight('jeem', this)" class="w-full py-2 bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                            تلوين حرف الجيم في الآيات
+                        </button>
+                    </div>
+                </div>
+
+                <!-- آيات تطبيقية من الحزب 60 -->
+                <div class="mushaf-frame p-4 text-center">
+                    <span class="text-xs font-bold text-emerald-900 block mb-1">شواهد تطبيقية من الحزب الستين:</span>
+                    <div class="mushaf-text text-xl md:text-2xl leading-[2.6] text-gray-900">
+                        ﴿ <span class="lathawi-token" data-rule="lathawi">وَالذَّكَرَ</span> <span class="lathawi-token" data-rule="lathawi">وَالُانثَىٰ</span> ﴾ — 
+                        ﴿ <span class="lathawi-token" data-rule="lathawi">ثُمَّ</span> كَلَّا سَيَعْلَمُونَ ﴾ — 
+                        ﴿ <span class="jeem-token" data-rule="jeem">فَجَعَلَهُۥ</span> <span class="lathawi-token" data-rule="lathawi">غُثَـآءً</span> ﴾ — 
+                        ﴿ <span class="jeem-token" data-rule="jeem">وَالْجِبَالَ</span> أَوْتَاداً ﴾ — 
+                        ﴿ مِنَ <span class="jeem-token" data-rule="jeem">الْجِنَّةِ</span> وَالنَّاسِ ﴾
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 8: أحكام النون الساكنة والتنوين والميم الساكنة (تدرج الحزب الستين) -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-7">
+            <div class="slide-content-wrapper max-w-6xl space-y-3">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">النشاط السابع: المختبر التجويدي التدرجي</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">أحكام النون الساكنة والتنوين والميم الساكنة</h2>
+                    <p class="text-xs md:text-sm text-gray-600">اختر الحكم لإظهاره تدريجياً في شواهد الحزب الستين الموثقة لورش:</p>
+                </div>
+
+                <!-- شريط أزرار تفعيل الأحكام الأربعة للملقي -->
+                <div class="flex flex-wrap justify-center gap-2 bg-white p-2.5 rounded-2xl border border-cream-200 shadow-sm text-xs">
+                    <button onclick="toggleSlide8Rule('izhar', this)" class="s8-rule-btn px-3 py-1.5 rounded-xl font-bold bg-green-50 text-green-900 border-2 border-green-300 hover:bg-green-100 cursor-pointer">
+                        1. الإظهار الحلقي (ء هـ ع ح غ خ)
+                    </button>
+                    <button onclick="toggleSlide8Rule('idgham', this)" class="s8-rule-btn px-3 py-1.5 rounded-xl font-bold bg-purple-50 text-purple-900 border-2 border-purple-300 hover:bg-purple-100 cursor-pointer">
+                        2. الإدغام بنوعيه (ي ر م ل و ن)
+                    </button>
+                    <button onclick="toggleSlide8Rule('iqlab', this)" class="s8-rule-btn px-3 py-1.5 rounded-xl font-bold bg-teal-50 text-teal-900 border-2 border-teal-300 hover:bg-teal-100 cursor-pointer">
+                        3. الإقلاب (عند الباء ➔ ميم مخفاة)
+                    </button>
+                    <button onclick="toggleSlide8Rule('ikhfa', this)" class="s8-rule-btn px-3 py-1.5 rounded-xl font-bold bg-orange-50 text-orange-900 border-2 border-orange-300 hover:bg-orange-100 cursor-pointer">
+                        4. الإخفاء الحقيقي (باقي 15 حرفاً)
+                    </button>
+                </div>
+
+                <!-- مراحل التدرج الثلاث في الحزب الستين -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    
+                    <!-- سورة الغاشية (الإظهار) -->
+                    <div class="mushaf-frame p-3.5">
+                        <div class="border-b border-cream-200 pb-1 mb-2 flex justify-between items-center text-xs">
+                            <span class="font-bold text-emerald-950">المرحلة ١: سورة الغاشية</span>
+                            <span class="bg-green-100 text-green-900 px-2 py-0.5 rounded font-bold">الإظهار الحلقي</span>
+                        </div>
+                        <p class="mushaf-text text-base md:text-lg leading-[2.4] text-gray-900">
+                            ﴿ وُجُوهٌ <span class="s8-token" data-rule="izhar">يَوْمَئِذٍ خَاشِعَةٌ</span> <span class="ayah-num">٢</span> عَامِلَةٌ نَّاصِبَةٌ <span class="waqf-sign">صـه</span> <span class="ayah-num">٣</span> تَصْلَىٰ <span class="s8-token" data-rule="izhar">نَارًا حَامِيَةً</span> <span class="ayah-num">٤</span> تُسْقَىٰ <span class="s8-token" data-rule="izhar">مِنْ عَيْنٍ</span> انِيَةٍ <span class="ayah-num">٥</span> ﴾
+                        </p>
+                    </div>
+
+                    <!-- سورة البلد (الإظهار + الإدغام بنوعيه) -->
+                    <div class="mushaf-frame p-3.5">
+                        <div class="border-b border-cream-200 pb-1 mb-2 flex justify-between items-center text-xs">
+                            <span class="font-bold text-emerald-950">المرحلة ٢: سورة البلد</span>
+                            <span class="bg-purple-100 text-purple-900 px-2 py-0.5 rounded font-bold">دمج الإدغام</span>
+                        </div>
+                        <p class="mushaf-text text-base md:text-lg leading-[2.4] text-gray-900">
+                            ﴿ <span class="s8-token" data-rule="idgham">وَوَالِدٍ وَمَا</span> وَلَدَ <span class="ayah-num">٣</span> <span class="s8-token" data-rule="idgham">وَلِسَانًا وَشَفَتَيْنِ</span> <span class="ayah-num">٩</span> يَقُولُ أَهْلَكْتُ <span class="s8-token" data-rule="idgham">مَالًا لُّبَدًا</span> <span class="ayah-num">٦</span> <span class="s8-token" data-rule="idgham">أَلَمْ نَجْعَل لَّهُۥ</span> ﴾
+                        </p>
+                    </div>
+
+                    <!-- سورة الطارق وعبس (الأحكام الأربعة مجتمعة) -->
+                    <div class="mushaf-frame p-3.5">
+                        <div class="border-b border-cream-200 pb-1 mb-2 flex justify-between items-center text-xs">
+                            <span class="font-bold text-emerald-950">المرحلة ٣: الطارق وعبس</span>
+                            <span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-bold">الأحكام الأربعة</span>
+                        </div>
+                        <p class="mushaf-text text-base md:text-lg leading-[2.4] text-gray-900">
+                            ﴿ يَخْرُجُ <span class="s8-token" data-rule="iqlab">مِـنۢ بَـيْنِ</span> الصُّلْبِ <span class="waqf-sign">صـه</span> <span class="s8-token" data-rule="ikhfa">فَأَنتَ</span> <span class="s8-token" data-rule="izhar">عَنْهُ</span> تَلَهَّىٰ <span class="waqf-sign">صـه</span> قُتِلَ <span class="s8-token" data-rule="ikhfa">الِانْسَانُ</span> مَا أَكْفَرَهُۥ ﴾
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- الشريحة 9: المدود والإمالة (قراءة العلامات مباشرة — سورة الضحى) -->
+        <!-- ========================================================= -->
+        <section class="slide" id="slide-8">
+            <div class="slide-content-wrapper max-w-5xl space-y-4">
+                <div class="text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-rose-700 bg-rose-100 px-3 py-1 rounded-full">النشاط الختامي: فك الشفرة البصرية</span>
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-950 mt-1">المدود والإمالة: اقرأ العلامة مباشرة في سورة الضحى</h2>
+                    <p class="text-xs md:text-sm text-gray-600">لا تحتاج لحفظ تفاصيل معقدة أثناء التلاوة؛ فقط انظر للعلامة واقرأها تلقائياً:</p>
+                </div>
+
+                <!-- قاعدتا فك الشفرة البصرية السريعة -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border-2 border-indigo-200 shadow-sm text-right flex items-center justify-between">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-xs font-bold">القاعدة ١</span>
+                            <h4 class="font-bold text-base text-emerald-950 mt-1">علامة المد الممطوطة (~)</h4>
+                            <p class="text-xs text-gray-600">أينما رأيت علامة المد فوق الألف أو الواو أو الياء = مد طويل مشبع بمقدار <strong>6 حركات</strong> عند ورش.</p>
+                        </div>
+                        <button onclick="toggleSlide9Rule('madd', this)" class="px-3 py-2 bg-indigo-700 text-white font-bold text-xs rounded-xl shadow cursor-pointer">
+                            تلوين المدود
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border-2 border-rose-200 shadow-sm text-right flex items-center justify-between">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-900 text-xs font-bold">القاعدة ٢</span>
+                            <h4 class="font-bold text-base text-emerald-950 mt-1">النقطة الدائرية أسفل الحرف</h4>
+                            <p class="text-xs text-gray-600">أينما رأيت نقطة مصمتة أسفل الحرف الذي قبل الألف = انطق الألف مائلة قليلاً نحو الياء (<strong>التقليل</strong> لورش).</p>
+                        </div>
+                        <button onclick="toggleSlide9Rule('imalah', this)" class="px-3 py-2 bg-rose-700 text-white font-bold text-xs rounded-xl shadow cursor-pointer">
+                            تلوين الإمالة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- لوحة سورة الضحى التفاعلية -->
+                <div class="mushaf-frame p-6 md:p-8 text-center space-y-3">
+                    <div class="border-b border-gold-400/30 pb-2 mb-2 flex items-center justify-between">
+                        <span class="font-bold text-emerald-900 text-base">سُورَةُ الضُّحَى (برواية ورش عن نافع):</span>
+                        <button onclick="toggleAllSlide9(this)" class="px-3 py-1 bg-emerald-800 text-white text-xs font-bold rounded-lg cursor-pointer">
+                            إظهار / إخفاء الكل
+                        </button>
+                    </div>
+
+                    <div class="mushaf-text text-xl md:text-3xl leading-[2.6] text-gray-900 max-w-4xl mx-auto">
+                        <span><span class="s9-token" data-rule="imalah">وَالضُّحَىٰ</span> <span class="ayah-num">١</span> </span>
+                        <span>وَاليْلِ إِذَا <span class="s9-token" data-rule="imalah">سَجَىٰ</span> <span class="ayah-num">٢</span> </span>
+                        <span>مَا وَدَّعَكَ رَبُّكَ وَمَا <span class="s9-token" data-rule="imalah">قَلَىٰ</span> <span class="waqf-sign">صـه</span> <span class="ayah-num">٣</span> </span>
+                        <span>وَلَلَاخِرَةُ خَيْرٌ لَّكَ مِنَ <span class="s9-token" data-rule="imalah">الُاولَىٰ</span> <span class="waqf-sign">صـه</span> <span class="ayah-num">٤</span> </span>
+                        <span>وَلَسَوْفَ يُعْطِيكَ رَبُّكَ <span class="s9-token" data-rule="imalah">فَتَرْضَىٰ</span> <span class="ayah-num">٥</span> </span>
+                        <span>أَلَمْ يَجِدْكَ يَتِيماً <span class="s9-token" data-rule="imalah">فَـَٔاوَىٰ</span> <span class="ayah-num">٦</span> </span>
+                        <span>وَوَجَدَكَ <span class="s9-token" data-rule="madd">ضَآلًّـا</span> <span class="s9-token" data-rule="imalah">فَهَدَىٰ</span> <span class="ayah-num">٧</span> </span>
+                        <span>وَوَجَدَكَ <span class="s9-token" data-rule="madd">عَآئِلًا</span> <span class="s9-token" data-rule="imalah">فَأَغْنَىٰ</span> <span class="waqf-sign">صـه</span> <span class="ayah-num">٨</span> </span>
+                        <span>فَأَمَّا اليَتِيمَ فَلَا تَقْهَرْ <span class="ayah-num">٩</span> </span>
+                        <span>وَأَمَّا <span class="s9-token" data-rule="madd">السَّآئِلَ</span> فَلَا تَنْهَرْ <span class="waqf-sign">صـه</span> <span class="ayah-num">١٠</span> </span>
+                        <span>وَأَمَّا بِنِعْمَةِ رَبِّكَ فَحَدِّثْ <span class="ayah-num">١١</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+        <!-- ========================================================= -->
+    <!-- زر المصحف والتلاوة العائم (FAB) المتاح عبر جميع الشرائح -->
+    <!-- ========================================================= -->
+    <div id="mushaf-fab-container" class="fixed bottom-6 left-6 z-40">
+        <button id="btn-open-mushaf-fab" onclick="openMushafModal()" class="group relative flex items-center gap-3 bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-950 text-white px-4 py-3 md:px-5 md:py-3.5 rounded-2xl shadow-2xl border-2 border-gold-400 hover:border-gold-300 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer" title="فتح المصحف الإلكتروني التفاعلي والتلاوة الصوتية">
+            <span class="relative flex h-3.5 w-3.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-gold-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-gold-500"></span>
+            </span>
+            <span class="text-xl md:text-2xl">📖</span>
+            <div class="text-right">
+                <div class="text-xs md:text-sm font-extrabold tracking-wide text-gold-300">المصحف والتلاوة الصوتية</div>
+                <div class="text-[10px] text-cream-200">المدينة والمحمدي • الشيخ عمر القزابري</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- نافذة منبثقة: المصحف التفاعلي الموحد والمشغل الصوتي (Modal) -->
+    <!-- ========================================================= -->
+    <div id="mushaf-popup-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex flex-col p-2 md:p-4 transition-opacity duration-300">
+        <!-- كرت النافذة المنبثقة -->
+        <div class="bg-cream-50 rounded-2xl md:rounded-3xl border-2 border-emerald-800 shadow-2xl flex flex-col h-full w-full max-w-7xl mx-auto overflow-hidden">
+            
+            <!-- 1. الشريط العلوي: العنوان + اختيار المصحف + أزرار النافذة -->
+            <div class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-950 text-white p-2.5 md:p-3 border-b-2 border-gold-400/40 flex flex-wrap items-center justify-between gap-2 select-none">
+                <!-- اليمين: الأيقونة والعنوان -->
+                <div class="flex items-center gap-2 md:gap-3">
+                    <span class="text-2xl md:text-3xl">📖</span>
+                    <div>
+                        <h3 class="text-sm md:text-base font-bold text-gold-300 leading-tight">المصحف الإلكتروني التفاعلي والتلاوة الصوتية برواية ورش عن نافع</h3>
+                        <p class="text-[11px] text-emerald-200 hidden sm:block">نسخ أصلية موثقة: مصحف المدينة ومصحف محمدي • تلاوة الشيخ عمر القزابري</p>
+                    </div>
+                </div>
+
+                <!-- الوسط: مفتاح التبديل بين المصاحف -->
+                <div class="flex items-center bg-emerald-950/80 p-1 rounded-xl border border-gold-400/30 text-xs font-bold gap-1">
+                    <button id="btn-mushaf-madinah" onclick="switchMushafMode('madinah')" class="mushaf-tab active-tab px-3 py-1.5 rounded-lg bg-gold-500 text-emerald-950 shadow transition cursor-pointer">
+                        مصحف المدينة
+                    </button>
+                    <button id="btn-mushaf-mohammedi" onclick="switchMushafMode('mohammedi')" class="mushaf-tab px-3 py-1.5 rounded-lg text-emerald-100 hover:bg-emerald-800 transition cursor-pointer">
+                        المصحف المحمدي (المغربي)
+                    </button>
+                    <button id="btn-mushaf-split" onclick="switchMushafMode('split')" class="mushaf-tab px-3 py-1.5 rounded-lg text-emerald-100 hover:bg-emerald-800 transition cursor-pointer">
+                        عرض مقارنة مزدوج ◫
+                    </button>
+                </div>
+
+                <!-- اليسار: تصغير وإغلاق -->
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeMushafModal()" class="px-2.5 py-1 text-gold-300 hover:text-white hover:bg-emerald-800/80 rounded-lg text-lg transition font-bold" title="تصغير النافذة (مع استمرار التلاوة الصوتية)">_</button>
+                    <button onclick="closeMushafModal()" class="px-2.5 py-1 text-gray-300 hover:text-white hover:bg-rose-700/80 rounded-lg text-lg transition font-bold" title="إغلاق النافذة">✕</button>
+                </div>
+            </div>
+
+            <!-- 2. شريط المشغل الصوتي المدمج (الشيخ عمر القزابري) -->
+            <div class="bg-emerald-900 text-white px-3 py-2 border-b border-gold-400/20 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
+                <!-- اختيار السورة وزر التشغيل -->
+                <div class="flex items-center gap-2 flex-grow sm:flex-grow-0">
+                    <span class="text-gold-400 font-bold">🎙️ التلاوة:</span>
+                    <select id="mushaf-audio-surah-select" onchange="changeSurahFromDropdown(this.value)" class="bg-emerald-950 text-gold-200 border border-gold-400/40 rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none cursor-pointer focus:ring-1 focus:ring-gold-400">
+                        <!-- الخيارات تملأ تلقائياً بالجافاسكريبت: الفاتحة + سور الحزب 60 -->
+                    </select>
+                    <button id="btn-mushaf-play" onclick="toggleMushafAudio()" class="flex items-center justify-center w-8 h-8 rounded-full bg-gold-400 text-emerald-950 font-bold hover:bg-gold-300 transition shadow cursor-pointer" title="تشغيل / إيقاف التلاوة">
+                        <span id="mushaf-play-icon">▶</span>
+                    </button>
+                </div>
+
+                <!-- شريط التقدم والوقت -->
+                <div class="flex items-center gap-2 flex-grow max-w-md mx-2">
+                    <span id="mushaf-audio-curr-time" class="text-[11px] font-mono text-emerald-200 w-10 text-left">00:00</span>
+                    <input type="range" id="mushaf-audio-seek" min="0" max="100" value="0" oninput="seekMushafAudio(this.value)" class="w-full accent-gold-400 h-1.5 bg-emerald-950 rounded-lg cursor-pointer">
+                    <span id="mushaf-audio-duration" class="text-[11px] font-mono text-emerald-200 w-10 text-right">00:00</span>
+                </div>
+
+                <!-- سرعة التلاوة + اسم القارئ -->
+                <div class="flex items-center gap-2 text-xs">
+                    <div class="flex items-center bg-emerald-950 rounded-lg border border-gold-400/30 overflow-hidden">
+                        <button onclick="setMushafAudioSpeed(0.75)" id="btn-speed-075" class="px-2 py-1 text-emerald-200 hover:text-white hover:bg-emerald-800 transition" title="سرعة تعليمية للترديد والمحاكاة">0.75x</button>
+                        <button onclick="setMushafAudioSpeed(1.0)" id="btn-speed-100" class="px-2 py-1 bg-gold-500 text-emerald-950 font-bold">1.0x</button>
+                        <button onclick="setMushafAudioSpeed(1.25)" id="btn-speed-125" class="px-2 py-1 text-emerald-200 hover:text-white hover:bg-emerald-800 transition">1.25x</button>
+                    </div>
+                    <span class="text-[11px] bg-emerald-950/70 border border-emerald-700/50 text-gold-300 px-2 py-1 rounded hidden lg:inline-block">
+                        الشيخ عمر القزابري (ورش)
+                    </span>
+                </div>
+            </div>
+
+            <!-- 3. شريط الأدوات: تقليب الصفحات + أدوات التظليل والتحريك + ربط مجلد المشروع -->
+            <div class="bg-white px-3 py-2 border-b border-cream-300 flex flex-wrap items-center justify-between gap-2 text-xs select-none">
+                <!-- تقليب الصفحات -->
+                <div class="flex items-center gap-1.5 bg-cream-100 p-1 rounded-xl border border-cream-300">
+                    <button onclick="mushafPrevPage()" class="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-900 font-bold rounded-lg border border-cream-300 transition shadow-sm cursor-pointer" title="الصفحة السابقة (أو السهم الأيمن)">
+                        ◀ السابق
+                    </button>
+                    <div class="px-3 py-1 font-bold text-emerald-950 flex items-center gap-1">
+                        <span>صفحة</span>
+                        <input type="number" id="mushaf-page-input" min="1" max="18" value="1" onchange="jumpToMushafPage(this.value)" class="w-12 text-center bg-white border border-cream-300 rounded p-0.5 text-xs font-bold text-emerald-900 outline-none">
+                        <span id="mushaf-page-total">/ 15</span>
+                        <span id="mushaf-surah-hint" class="text-[11px] text-gray-500 font-normal mr-1 hidden sm:inline">(سورة الفاتحة)</span>
+                    </div>
+                    <button onclick="mushafNextPage()" class="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-900 font-bold rounded-lg border border-cream-300 transition shadow-sm cursor-pointer" title="الصفحة التالية (أو السهم الأيسر)">
+                        التالي ▶
+                    </button>
+                </div>
+
+                <!-- أدوات التأشير والرسم والتظليل -->
+                <div class="flex items-center gap-1 bg-cream-100 p-1 rounded-xl border border-cream-300">
+                    <!-- يد التحريك -->
+                    <button id="tool-pan" onclick="setMushafAnnotationTool('pan')" class="tool-btn active px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 bg-emerald-800 text-white shadow-sm cursor-pointer" title="أداة اليد لتحريك وتصفح الصفحة">
+                        ✋ <span>تحريك</span>
+                    </button>
+
+                    <!-- قلم التظليل الشفاف -->
+                    <button id="tool-highlighter" onclick="setMushafAnnotationTool('highlighter')" class="tool-btn px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 hover:bg-cream-200 text-gray-700 cursor-pointer" title="تظليل شفاف فوق الكلمات بدون حجب الحروف والحركات">
+                        🖍️ <span>تظليل شفاف</span>
+                    </button>
+
+                    <!-- إطار مستطيل -->
+                    <button id="tool-box" onclick="setMushafAnnotationTool('box')" class="tool-btn px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 hover:bg-cream-200 text-gray-700 cursor-pointer" title="رسم مربع أو إطار حول الآيات وعلامات الوقف">
+                        🔲 <span>إطار</span>
+                    </button>
+
+                    <!-- ألوان التظليل -->
+                    <div class="flex items-center gap-1.5 mx-1 border-r border-l border-cream-300 px-2">
+                        <button onclick="setMushafAnnotationColor('#EAB308', this)" class="color-dot active-color w-4 h-4 rounded-full bg-yellow-400 shadow-sm transition transform hover:scale-110 cursor-pointer" title="أصفر"></button>
+                        <button onclick="setMushafAnnotationColor('#10B981', this)" class="color-dot w-4 h-4 rounded-full bg-emerald-500 shadow-sm transition transform hover:scale-110 cursor-pointer" title="أخضر"></button>
+                        <button onclick="setMushafAnnotationColor('#EF4444', this)" class="color-dot w-4 h-4 rounded-full bg-rose-500 shadow-sm transition transform hover:scale-110 cursor-pointer" title="أحمر"></button>
+                        <button onclick="setMushafAnnotationColor('#3B82F6', this)" class="color-dot w-4 h-4 rounded-full bg-blue-500 shadow-sm transition transform hover:scale-110 cursor-pointer" title="أزرق"></button>
+                    </div>
+
+                    <!-- تراجع ومسح -->
+                    <button onclick="undoMushafAnnotation()" class="px-2 py-1 text-gray-700 hover:text-emerald-900 hover:bg-cream-200 rounded-lg transition cursor-pointer font-bold" title="تراجع عن آخر تحديد">
+                        ↩ تراجع
+                    </button>
+                    <button onclick="clearMushafPageAnnotations()" class="px-2 py-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition cursor-pointer font-bold" title="مسح تحديدات هذه الصفحة">
+                        🗑️ مسح
+                    </button>
+                </div>
+
+                <!-- التكبير والتصغير -->
+                <div class="flex items-center gap-1 bg-cream-100 p-1 rounded-xl border border-cream-300">
+                    <button onclick="zoomMushaf(-0.15)" class="w-7 h-7 flex items-center justify-center font-bold bg-white text-gray-700 rounded-lg border border-cream-300 hover:bg-emerald-50 transition cursor-pointer" title="تصغير">-</button>
+                    <span id="mushaf-zoom-label" class="px-1 text-[11px] font-mono font-bold text-gray-700 w-11 text-center">100%</span>
+                    <button onclick="zoomMushaf(0.15)" class="w-7 h-7 flex items-center justify-center font-bold bg-white text-gray-700 rounded-lg border border-cream-300 hover:bg-emerald-50 transition cursor-pointer" title="تكبير">+</button>
+                    <button onclick="resetMushafZoom()" class="px-2 py-1 bg-white text-gray-700 hover:bg-emerald-50 rounded-lg border border-cream-300 text-[11px] font-bold transition cursor-pointer" title="إعادة ضبط الحجم">100%</button>
+                </div>
+
+                <!-- زر ربط مجلد المشروع المحلي (ملفات file://) -->
+                <div>
+                    <input type="file" id="mushaf-project-folder-input" webkitdirectory directory multiple class="hidden" onchange="handleProjectFolderSelected(event)">
+                    <button onclick="document.getElementById('mushaf-project-folder-input').click()" class="px-2.5 py-1.5 rounded-xl bg-gold-100 text-gold-900 border border-gold-400 font-bold hover:bg-gold-200 transition shadow-sm flex items-center gap-1.5 cursor-pointer" title="في حال قيود المتصفح لبروتوكول file://، اضغط لربط مجلد tajweed_app بضغطة واحدة">
+                        📁 <span>ربط مجلد المشروع (tajweed_app)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. مساحة عرض الـ PDF ورسم التظليلات -->
+            <div id="mushaf-viewport" class="mushaf-viewport-custom flex-grow relative overflow-auto bg-stone-200/90 p-2 md:p-6 flex items-center justify-center select-none" style="cursor: grab;">
+                
+                <!-- تنبيه قيود المتصفح لملفات file:// -->
+                <div id="mushaf-cors-alert" class="hidden absolute top-4 z-20 max-w-lg bg-amber-50 border-2 border-amber-500 text-amber-950 p-4 rounded-2xl shadow-xl text-center space-y-2">
+                    <div class="text-base font-bold text-amber-900">⚠️ تنبيه قيود المتصفح للملفات المحلية (file://)</div>
+                    <p class="text-xs text-amber-800">يمنع المتصفح أحياناً القراءة التلقائية لملفات PDF والتسجيلات بدون إذن مباشر. اضغط هنا لربط مجلد المشروع <code>tajweed_app</code> بضغطة واحدة ليتم تفعيل كل شيء فوراً:</p>
+                    <button onclick="document.getElementById('mushaf-project-folder-input').click()" class="px-4 py-2 bg-emerald-800 text-white rounded-xl font-bold text-xs hover:bg-emerald-900 shadow cursor-pointer">
+                        📁 اختيار مجلد المشروع (tajweed_app)
+                    </button>
+                </div>
+
+                <!-- حاوية العرض الفردي -->
+                <div id="mushaf-canvas-wrapper" class="relative shadow-2xl rounded-lg bg-white overflow-hidden transition-transform duration-75 origin-center">
+                    <canvas id="pdf-render-canvas" class="block max-w-none"></canvas>
+                    <canvas id="pdf-annotation-canvas" class="absolute inset-0 max-w-none pointer-events-auto"></canvas>
+                </div>
+
+                <!-- حاوية العرض المزدوج (المقارنة) -->
+                <div id="mushaf-split-container" class="hidden w-full h-full flex flex-col md:flex-row items-center justify-center gap-4">
+                    <!-- جهة اليمين: مصحف المدينة -->
+                    <div class="flex-1 flex flex-col items-center h-full max-h-[85vh] w-full">
+                        <div class="bg-emerald-900 text-gold-300 text-xs font-bold px-4 py-1.5 rounded-t-xl border-b border-gold-400 w-full text-center">
+                            مصحف المدينة المنورة (مجمع الملك فهد)
+                        </div>
+                        <div class="flex-grow overflow-auto border-2 border-emerald-800 rounded-b-xl bg-white shadow-xl p-2 w-full flex items-center justify-center">
+                            <canvas id="pdf-split-madinah" class="block max-w-full max-h-full object-contain"></canvas>
+                        </div>
+                    </div>
+                    <!-- جهة اليسار: المصحف المحمدي -->
+                    <div class="flex-1 flex flex-col items-center h-full max-h-[85vh] w-full">
+                        <div class="bg-emerald-900 text-gold-300 text-xs font-bold px-4 py-1.5 rounded-t-xl border-b border-gold-400 w-full text-center">
+                            المصحف المحمدي (الخط المغربي المبسوط الأصيل)
+                        </div>
+                        <div class="flex-grow overflow-auto border-2 border-emerald-800 rounded-b-xl bg-white shadow-xl p-2 w-full flex items-center justify-center">
+                            <canvas id="pdf-split-mohammedi" class="block max-w-full max-h-full object-contain"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- مشغل صوتي مصغر عائم عند تصغير نافذة المصحف (Mini Audio Player) -->
+    <div id="mushaf-mini-player" class="fixed bottom-6 right-6 z-40 hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-950 text-white px-4 py-2.5 rounded-2xl shadow-2xl border-2 border-gold-400 flex items-center gap-3">
+        <button onclick="toggleMushafAudio()" class="w-8 h-8 rounded-full bg-gold-400 text-emerald-950 flex items-center justify-center font-bold hover:bg-gold-300 transition cursor-pointer">
+            <span id="mini-play-icon">▶</span>
+        </button>
+        <div class="cursor-pointer" onclick="openMushafModal()">
+            <div id="mini-surah-title" class="text-xs font-bold text-gold-300">سورة الفاتحة</div>
+            <div class="text-[10px] text-emerald-200">الشيخ عمر القزابري (ورش)</div>
+        </div>
+        <button onclick="openMushafModal()" class="px-2.5 py-1 bg-emerald-800 hover:bg-emerald-700 text-xs text-gold-200 rounded-lg border border-gold-400/40 transition cursor-pointer">
+            فتح المصحف 📖
+        </button>
+    </div>
+
+<!-- نافذة منبثقة: دليل اختصارات العارض لجهاز البروجكتر (Modal) -->
+    <div id="shortcuts-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full border-2 border-emerald-800/30 p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">⌨️</span>
+                    <h3 class="text-lg md:text-xl font-bold text-emerald-950">اختصارات لوحة المفاتيح لجهاز العرض</h3>
+                </div>
+                <button onclick="toggleShortcutsModal()" class="text-gray-400 hover:text-gray-700 text-lg p-1 cursor-pointer">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs md:text-sm">
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-gray-700">الشريحة التالية</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">Space / ↓ / ←</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-gray-700">الشريحة السابقة</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">Shift+Space / ↑ / →</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-blue-900">تلوين القلقلة</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">Q</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-amber-900">تلوين الغنة</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">G</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-rose-900">تلوين الإمالة</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">I</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-indigo-900">تلوين المدود</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">M</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-emerald-950">ملء الشاشة</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">F</span>
+                </div>
+                <div class="bg-cream-50 p-2.5 rounded-xl border border-cream-200 flex justify-between items-center">
+                    <span class="font-bold text-emerald-950">إعادة الضبط</span>
+                    <span class="bg-white px-2 py-0.5 rounded border border-gray-300 font-mono text-xs">R</span>
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-500 text-center">
+                * يمكنك أيضاً النقر مباشرة على أي كلمة أو حكم في الآيات لفتح بطاقة الشرح السريع.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // إدارة التنقل بين الشرائح التسع (Slide Navigation)
+        // =========================================================
+        const container = document.getElementById('slidesContainer');
+        const dots = document.querySelectorAll('.nav-dot');
+        let currentSlide = 0;
+        const totalSlides = 9;
+
+        function goToSlide(index) {
+            if (index < 0 || index >= totalSlides) return;
+            currentSlide = index;
+            const targetSlide = document.getElementById(`slide-${index}`);
+            if (targetSlide) {
+                targetSlide.scrollIntoView({ behavior: 'smooth' });
+            }
+            updateDots(index);
+        }
+
+        function navigateSlide(direction) {
+            goToSlide(currentSlide + direction);
+        }
+
+        function updateDots(activeIndex) {
+            dots.forEach((dot, idx) => {
+                if (idx === activeIndex) {
+                    dot.classList.remove('bg-cream-300');
+                    dot.classList.add('bg-emerald-800', 'scale-125');
+                } else {
+                    dot.classList.remove('bg-emerald-800', 'scale-125');
+                    dot.classList.add('bg-cream-300');
+                }
+            });
+        }
+
+        container.addEventListener('scroll', () => {
+            const scrollPosition = container.scrollTop;
+            const slideHeight = window.innerHeight;
+            const activeIndex = Math.round(scrollPosition / slideHeight);
+            if (activeIndex !== currentSlide && activeIndex >= 0 && activeIndex < totalSlides) {
+                currentSlide = activeIndex;
+                updateDots(currentSlide);
+            }
+        });
+
+        // =========================================================
+        // اختصارات لوحة المفاتيح لجهاز العرض (Keyboard Shortcuts)
+        // =========================================================
+        document.addEventListener('keydown', (e) => {
+            if (['input', 'textarea'].includes(document.activeElement.tagName.toLowerCase())) return;
+
+            // إيقاف التنقل بين شرائح العرض إذا كانت نافذة المصحف مفتوحة
+            if (isMushafModalOpen) {
+                if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    mushafNextPage();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    mushafPrevPage();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeMushafModal();
+                } else if (e.key === ' ') {
+                    e.preventDefault();
+                    toggleMushafAudio();
+                }
+                return;
+            }
+
+            switch(e.key) {
+                case 'ArrowDown':
+                case 'PageDown':
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    navigateSlide(1);
+                    break;
+                case 'ArrowUp':
+                case 'PageUp':
+                case 'ArrowRight':
+                    e.preventDefault();
+                    navigateSlide(-1);
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    if (e.shiftKey) navigateSlide(-1);
+                    else navigateSlide(1);
+                    break;
+                case 'f':
+                case 'F':
+                case 'ب':
+                    toggleFullScreen();
+                    break;
+                case 'r':
+                case 'R':
+                case 'ق':
+                    resetAllInteractions();
+                    showPresenterToast('تمت إعادة ضبط التفاعلات', '🔄');
+                    break;
+                case '?':
+                case '/':
+                case 'h':
+                case 'H':
+                    toggleShortcutsModal();
+                    break;
+                case 'Escape':
+                    closeTokenInspector();
+                    document.getElementById('shortcuts-modal').classList.add('hidden');
+                    break;
+            }
+        });
+
+        // إشعار حي للعارض (Presenter Toast)
+        let toastTimeout = null;
+        function showPresenterToast(text, icon = '✨') {
+            const toast = document.getElementById('presenter-toast');
+            const toastText = document.getElementById('presenter-toast-text');
+            const toastIcon = document.getElementById('presenter-toast-icon');
+            if (!toast) return;
+
+            toastText.textContent = text;
+            toastIcon.textContent = icon;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function toggleShortcutsModal() {
+            const modal = document.getElementById('shortcuts-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        // =========================================================
+        // الشريحة 1: تفاعل بطاقات "لماذا أتعلم التجويد؟"
+        // =========================================================
+        function toggleCard(cardElement) {
+            const details = cardElement.querySelector('.card-details');
+            const badge = cardElement.querySelector('.status-badge');
+            const isHidden = details.classList.contains('hidden');
+
+            if (isHidden) {
+                details.classList.remove('hidden');
+                cardElement.classList.add('border-emerald-800', 'bg-cream-50/60', 'ring-2', 'ring-gold-400/40');
+                badge.textContent = 'تم الكشف ✓';
+                badge.classList.replace('bg-cream-100', 'bg-emerald-100');
+                badge.classList.replace('text-gray-500', 'text-emerald-900');
+            } else {
+                details.classList.add('hidden');
+                cardElement.classList.remove('border-emerald-800', 'bg-cream-50/60', 'ring-2', 'ring-gold-400/40');
+                badge.textContent = 'اضغط للكشف';
+                badge.classList.replace('bg-emerald-100', 'bg-cream-100');
+                badge.classList.replace('text-emerald-900', 'text-gray-500');
+            }
+        }
+
+        // =========================================================
+        // الشريحة 2: أدوات الشرح والرسم والتكبير على صور المصحف
+        // =========================================================
+        let currentTool = 'highlight'; // 'highlight' أو 'box'
+        let currentColor = '#FACC15'; // أصفر افتراضي
+        let isDrawing = false;
+        let startX = 0;
+        let startY = 0;
+
+        function setMushafAnnotationTool(tool) {
+            currentTool = tool;
+            document.getElementById('tool-btn-highlight').className = (tool === 'highlight')
+                ? 'tool-btn px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold border border-emerald-400 cursor-pointer'
+                : 'tool-btn px-2.5 py-1 rounded-lg bg-cream-100 text-gray-700 border border-gray-300 hover:bg-cream-200 cursor-pointer';
+
+            document.getElementById('tool-btn-box').className = (tool === 'box')
+                ? 'tool-btn px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-bold border border-emerald-400 cursor-pointer'
+                : 'tool-btn px-2.5 py-1 rounded-lg bg-cream-100 text-gray-700 border border-gray-300 hover:bg-cream-200 cursor-pointer';
+
+            showPresenterToast(`أداة الشرح: ${tool === 'highlight' ? 'قلم التمييز' : 'إطار مستطيل'}`, '🖌️');
+        }
+
+        function setAnnotationColor(color, name) {
+            currentColor = color;
+            document.querySelectorAll('.color-dot').forEach(dot => dot.classList.replace('border-gray-800', 'border-transparent'));
+            showPresenterToast(`تم اختيار اللون: ${name}`, '🎨');
+        }
+
+        // إعداد الرسم على Canvas لكلا الحاويتين
+        function setupCanvasDrawing(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function getPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: (clientX - rect.left) * (canvas.width / rect.width),
+                    y: (clientY - rect.top) * (canvas.height / rect.height)
+                };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawing = true;
+                const pos = getPos(e);
+                startX = pos.x;
+                startY = pos.y;
+                if (currentTool === 'highlight') {
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                }
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+                const pos = getPos(e);
+
+                if (currentTool === 'highlight') {
+                    ctx.strokeStyle = currentColor;
+                    ctx.lineWidth = 14;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.globalAlpha = 0.45;
+                    ctx.lineTo(pos.x, pos.y);
+                    ctx.stroke();
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.clientX;
+                const clientY = e.clientY;
+                const endX = (clientX - rect.left) * (canvas.width / rect.width);
+                const endY = (clientY - rect.top) * (canvas.height / rect.height);
+
+                if (currentTool === 'box') {
+                    ctx.globalAlpha = 0.9;
+                    ctx.strokeStyle = currentColor;
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(startX, startY, endX - startX, endY - startY);
+                    ctx.fillStyle = currentColor;
+                    ctx.globalAlpha = 0.15;
+                    ctx.fillRect(startX, startY, endX - startX, endY - startY);
+                }
+            });
+        }
+
+        setupCanvasDrawing('canvas-muhammadi');
+        setupCanvasDrawing('canvas-madinah');
+
+        function clearAllAnnotations() {
+            ['canvas-muhammadi', 'canvas-madinah'].forEach(id => {
+                const canvas = document.getElementById(id);
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            });
+            showPresenterToast('تم مسح جميع الرسومات', '🧹');
+        }
+
+        let isZoomed = false;
+        function toggleZoomImages() {
+            isZoomed = !isZoomed;
+            const img1 = document.getElementById('img-muhammadi-preview');
+            const img2 = document.getElementById('img-madinah-preview');
+            const btn = document.getElementById('zoom-toggle-btn');
+
+            if (isZoomed) {
+                img1.classList.add('zoom-active');
+                img2.classList.add('zoom-active');
+                btn.classList.replace('bg-cream-200', 'bg-gold-500');
+                btn.classList.add('text-white');
+                showPresenterToast('تم تكبير التفاصيل', '🔍');
+            } else {
+                img1.classList.remove('zoom-active');
+                img2.classList.remove('zoom-active');
+                btn.classList.replace('bg-gold-500', 'bg-cream-200');
+                btn.classList.remove('text-white');
+                showPresenterToast('تم استعادة الحجم الطبيعي', '🔍');
+            }
+        }
+
+        function loadCustomImage(input, canvasId, imgId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById(imgId);
+                    img.src = e.target.result;
+                    showPresenterToast('تم تحميل الصورة بنجاح', '🖼️');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function handleDropImage(e, canvasId, imgId) {
+            e.preventDefault();
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = document.getElementById(imgId);
+                    img.src = event.target.result;
+                    showPresenterToast('تم إفلات الصورة وتحميلها', '📥');
+                };
+                reader.readAsDataURL(e.dataTransfer.files[0]);
+            }
+        }
+
+        // =========================================================
+        // الشريحة 3: بيانات وشرح علامات المصحف
+        // =========================================================
+        const mushafData = {
+            naql: {
+                badge: 'أصل أصيل في رواية ورش',
+                color: 'bg-amber-100 text-amber-900',
+                title: 'نقل حركة الهمزة إلى الساكن قبلها',
+                example: 'قَدْ أَفْلَحَ  ➔  قَدَ افْلَحَ',
+                desc: 'في مصحف المدينة برواية ورش، تُوضع نقطة سوداء دقيقة فوق موضع الهمزة المحذوفة وتُحرّك الدال الساكنة بالفتحة: (قَدَ افْلَحَ) تسهيلاً للنطق وجرياً على أصل الإمام ورش.'
+            },
+            waqf: {
+                badge: 'علامات الضبط والوقف في ورش',
+                color: 'bg-emerald-100 text-emerald-900',
+                title: 'علامة الوقف «صـه» (وقف الهَبْطِي)',
+                example: '« صـه » (مصحف المدينة برواية ورش)',
+                desc: 'في مصحف المدينة لورش، الرمز المعتمد لعلامات الوقف هو «صـه» (وفق وقوف الإمام أبي عبد الله الهبطي المقررة لورش)، مطبوعة بخط النسخ العثماني المتقن للمجمع، ولا تُستخدم علامات السجاوندي (قلى / صلى) في رواية ورش.'
+            },
+            madd: {
+                badge: 'المدود في رواية ورش',
+                color: 'bg-blue-100 text-blue-900',
+                title: 'علامة المد المشبع (~)',
+                example: 'غُثَـآءً (تُمد 6 حركات مشبعة لورش)',
+                desc: 'تُرسم علامة المد فوق الألف للدلالة على المد المتصل المشبع بمقدار 6 حركات وجوباً في رواية ورش عن نافع من طريق الأزرق.'
+            },
+            imalah: {
+                badge: 'ضبط الإمالة / التقليل لورش',
+                color: 'bg-rose-100 text-rose-900',
+                title: 'نقطة الإمالة أسفل الحرف مباشرة',
+                example: 'سَجَىٰ  •  قَلَىٰ  •  الضُّحَىٰ  •  الْمَرْعَىٰ',
+                desc: 'في مصحف المدينة برواية ورش تُرسم نقطة سوداء دائرية مصمتة دقيقة أسفل الحرف الذي قبل الألف المقصورة مباشرة لتنبيه القارئ إلى التقليل في ذوات الياء ورؤوس الآي.'
+            },
+            wasl: {
+                badge: 'همزة الوصل في ضبط ورش',
+                color: 'bg-purple-100 text-purple-900',
+                title: 'همزة الوصل تُضبط بنقطة الابتداء',
+                example: 'بِسْمِ اللَّهِ ➔ تسقط وصلاً: بِسْمِلَّاهِ',
+                desc: 'في مصحف المدينة برواية ورش، لا تُرسم فوق الألف رأس صاد (ٱ) كما في ضبط حفص؛ بل يُشار لهمزة الوصل بنقطة دائرية مصمتة (نقطة الابتداء) تدل على حركتها عند البدء بها، وتسقط وجوباً في درج الكلام.'
+            }
+        };
+
+        function showMushafInfo(key) {
+            const info = mushafData[key];
+            const panel = document.getElementById('mushaf-info-panel');
+            if (!info || !panel) return;
+
+            panel.innerHTML = `
+                <div class="space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${info.color}">${info.badge}</span>
+                        <span class="text-xs text-emerald-800 font-bold">مصحف المدينة (ورش)</span>
+                    </div>
+                    <h3 class="text-xl md:text-2xl font-extrabold text-emerald-950">${info.title}</h3>
+                    <div class="bg-cream-100 border border-gold-400/40 rounded-xl p-3 text-center mushaf-text text-xl md:text-2xl text-emerald-900 font-bold">
+                        ${info.example}
+                    </div>
+                    <p class="text-gray-700 text-xs md:text-sm leading-relaxed">
+                        ${info.desc}
+                    </p>
+                </div>
+            `;
+        }
+
+        // =========================================================
+        // الشريحة 4: فقه الوقف (3 حالات)
+        // =========================================================
+        const waqfStates = {
+            1: {
+                isStopped: false,
+                wasl: { word: 'الْعَالَمِينَ', state: 'حالة الوصل (الاستمرار):', desc: 'ننطق النون مفتوحة (نَ) إذا واصلنا القراءة' },
+                waqf: { word: 'الْعَالَمِينْ', state: 'حالة الوقف (تسكين الحرف):', desc: 'نُسكّن النون تماماً عند الوقف: (العالمينْ) مع مد عارض للسكون 2 أو 4 أو 6 حركات' }
+            },
+            2: {
+                isStopped: false,
+                wasl: { word: 'الْقَارِعَةُ', state: 'حالة الوصل (الاستمرار):', desc: 'ننطقها تاءً مضمومة (تُ) عند الوصل' },
+                waqf: { word: 'الْقَارِعَهْ', state: 'حالة الوقف (إبدال التاء هاء):', desc: 'تتحول التاء المربوطة حتماً إلى هاء ساكنة مهموسة: (القارِعَهْ)' }
+            },
+            3: {
+                isStopped: false,
+                wasl: { word: 'أَفْوَاجًا', state: 'حالة الوصل (الاستمرار):', desc: 'ننطق نون التنوين (جَنْ) في الوصل' },
+                waqf: { word: 'أَفْوَاجَا', state: 'حالة الوقف (مد العوض):', desc: 'نحذف التنوين ونمد الألف بمقدار حركتين كالمد الطبيعي: (أفواجا)' }
+            }
+        };
+
+        function toggleWaqf(id) {
+            const item = waqfStates[id];
+            item.isStopped = !item.isStopped;
+
+            const box = document.getElementById(`waqf-box-${id}`);
+            const stateEl = document.getElementById(`waqf-state-${id}`);
+            const wordEl = document.getElementById(`waqf-word-${id}`);
+            const descEl = document.getElementById(`waqf-desc-${id}`);
+            const btnEl = document.getElementById(`waqf-btn-${id}`);
+
+            if (item.isStopped) {
+                stateEl.textContent = item.waqf.state;
+                stateEl.classList.replace('text-emerald-700', 'text-rose-700');
+                wordEl.textContent = item.waqf.word;
+                wordEl.classList.add('text-rose-800', 'scale-105');
+                descEl.textContent = item.waqf.desc;
+                box.classList.replace('bg-cream-50', 'bg-rose-50');
+                box.classList.replace('border-cream-200', 'border-rose-300');
+                btnEl.textContent = 'العودة لحالة الوصل ▶';
+                btnEl.classList.replace('bg-emerald-800', 'bg-gold-600');
+                showPresenterToast('تطبيق الوقف: ' + item.waqf.word, '⏸');
+            } else {
+                stateEl.textContent = item.wasl.state;
+                stateEl.classList.replace('text-rose-700', 'text-emerald-700');
+                wordEl.textContent = item.wasl.word;
+                wordEl.classList.remove('text-rose-800', 'scale-105');
+                descEl.textContent = item.wasl.desc;
+                box.classList.replace('bg-rose-50', 'bg-cream-50');
+                box.classList.replace('border-rose-300', 'border-cream-200');
+                btnEl.textContent = 'محاكاة الوقف على الكلمة ⏸';
+                btnEl.classList.replace('bg-gold-600', 'bg-emerald-800');
+                showPresenterToast('العودة للوصل: ' + item.wasl.word, '▶');
+            }
+        }
+
+        function setWaqfExample(id, waslWord, waqfWord, desc) {
+            waqfStates[id].wasl.word = waslWord;
+            waqfStates[id].waqf.word = waqfWord;
+            waqfStates[id].waqf.desc = desc;
+            waqfStates[id].isStopped = false;
+            toggleWaqf(id);
+        }
+
+        // =========================================================
+        // الشريحة 5: الغنة في سورة الناس
+        // =========================================================
+        function toggleGhunnah(element) {
+            element.classList.toggle('ghunnah-active');
+            updateGhunnahCount();
+            triggerGhunnahMeter();
+            if (element.classList.contains('ghunnah-active')) {
+                showPresenterToast('غنة بمقدار حركتين: ' + element.textContent.trim(), '🔔');
+            }
+        }
+
+        function updateGhunnahCount() {
+            const activeCount = document.querySelectorAll('#slide-4 .ghunnah-target.ghunnah-active').length;
+            const counter = document.getElementById('ghunnah-count');
+            if (counter) counter.textContent = activeCount;
+        }
+
+        function revealAllGhunnah() {
+            const targets = document.querySelectorAll('#slide-4 .ghunnah-target');
+            const allActive = Array.from(targets).every(el => el.classList.contains('ghunnah-active'));
+            targets.forEach(el => {
+                if (allActive) el.classList.remove('ghunnah-active');
+                else el.classList.add('ghunnah-active');
+            });
+            updateGhunnahCount();
+            if (!allActive) {
+                triggerGhunnahMeter();
+                showPresenterToast('تم تلوين مواضع الغنة', '✨');
+            }
+        }
+
+        function triggerGhunnahMeter() {
+            const meter = document.getElementById('ghunnah-meter');
+            if (!meter) return;
+            meter.classList.remove('animate-ghunnah-bar');
+            void meter.offsetWidth;
+            meter.classList.add('animate-ghunnah-bar');
+        }
+
+        // =========================================================
+        // الشريحة 6: القلقلة
+        // =========================================================
+        let qalqalahActive = false;
+        function toggleQalqalahDemo(btn) {
+            qalqalahActive = !qalqalahActive;
+            const tokens = document.querySelectorAll('.qalqalah-token');
+            tokens.forEach(t => {
+                if (qalqalahActive) {
+                    t.classList.add('rule-qalqalah');
+                } else {
+                    t.classList.remove('rule-qalqalah');
+                }
+            });
+            if (qalqalahActive) {
+                btn.textContent = 'إخفاء التلوين';
+                btn.classList.replace('bg-blue-600', 'bg-gold-600');
+                showPresenterToast('تلوين أحرف القلقلة (قطب جد)', '🔵');
+            } else {
+                btn.textContent = 'تلوين أحرف القلقلة';
+                btn.classList.replace('bg-gold-600', 'bg-blue-600');
+            }
+        }
+
+        // =========================================================
+        // الشريحة 7: الحروف اللثوية والجيم
+        // =========================================================
+        let lathawiActive = false;
+        let jeemActive = false;
+
+        function toggleLetterHighlight(type, btn) {
+            if (type === 'lathawi') {
+                lathawiActive = !lathawiActive;
+                document.querySelectorAll('.lathawi-token').forEach(el => {
+                    if (lathawiActive) el.classList.add('rule-lathawi');
+                    else el.classList.remove('rule-lathawi');
+                });
+                btn.textContent = lathawiActive ? 'إخفاء الحروف اللثوية' : 'تلوين الحروف اللثوية في الآيات';
+                showPresenterToast(lathawiActive ? 'تمييز الحروف اللثوية (ث، ذ، ظ)' : 'إخفاء التمييز', '👅');
+            } else if (type === 'jeem') {
+                jeemActive = !jeemActive;
+                document.querySelectorAll('.jeem-token').forEach(el => {
+                    if (jeemActive) el.classList.add('rule-jeem');
+                    else el.classList.remove('rule-jeem');
+                });
+                btn.textContent = jeemActive ? 'إخفاء حرف الجيم' : 'تلوين حرف الجيم في الآيات';
+                showPresenterToast(jeemActive ? 'تمييز الجيم الشديدة (ج)' : 'إخفاء التمييز', '💎');
+            }
+        }
+
+        // =========================================================
+        // الشريحة 8: أحكام النون الساكنة والتنوين
+        // =========================================================
+        const activeS8Rules = new Set();
+        function toggleSlide8Rule(ruleName, btn) {
+            const tokens = document.querySelectorAll(`.s8-token[data-rule="${ruleName}"]`);
+            const ruleClass = `rule-${ruleName}`;
+
+            if (activeS8Rules.has(ruleName)) {
+                activeS8Rules.delete(ruleName);
+                tokens.forEach(t => t.classList.remove(ruleClass));
+                btn.classList.remove('ring-2', 'ring-offset-1', 'ring-emerald-800', 'scale-105');
+            } else {
+                activeS8Rules.add(ruleName);
+                tokens.forEach(t => t.classList.add(ruleClass));
+                btn.classList.add('ring-2', 'ring-offset-1', 'ring-emerald-800', 'scale-105');
+                showPresenterToast(`تفعيل حكم: ${btn.textContent.trim().split(' ')[1]}`, '🟢');
+            }
+        }
+
+        // =========================================================
+        // الشريحة 9: المدود والإمالة (سورة الضحى)
+        // =========================================================
+        const activeS9Rules = new Set();
+        function toggleSlide9Rule(ruleName, btn) {
+            const tokens = document.querySelectorAll(`.s9-token[data-rule="${ruleName}"]`);
+            const ruleClass = `rule-${ruleName}`;
+
+            if (activeS9Rules.has(ruleName)) {
+                activeS9Rules.delete(ruleName);
+                tokens.forEach(t => t.classList.remove(ruleClass));
+                if (btn) btn.classList.remove('ring-2', 'ring-offset-1', 'ring-emerald-800', 'scale-105');
+            } else {
+                activeS9Rules.add(ruleName);
+                tokens.forEach(t => t.classList.add(ruleClass));
+                if (btn) btn.classList.add('ring-2', 'ring-offset-1', 'ring-emerald-800', 'scale-105');
+                showPresenterToast(`تفعيل: ${ruleName === 'madd' ? 'المدود المشبعة (6 حركات)' : 'الإمالة والتقليل'}`, '✨');
+            }
+        }
+
+        function toggleAllSlide9(btn) {
+            const shouldEnable = activeS9Rules.size < 2;
+            ['madd', 'imalah'].forEach(r => {
+                const tokens = document.querySelectorAll(`.s9-token[data-rule="${r}"]`);
+                if (shouldEnable) {
+                    activeS9Rules.add(r);
+                    tokens.forEach(t => t.classList.add(`rule-${r}`));
+                } else {
+                    activeS9Rules.delete(r);
+                    tokens.forEach(t => t.classList.remove(`rule-${r}`));
+                }
+            });
+            btn.textContent = shouldEnable ? 'إخفاء الكل' : 'إظهار / إخفاء الكل';
+            showPresenterToast(shouldEnable ? 'إظهار المدود والإمالة معاً' : 'إخفاء التلوين', '🌟');
+        }
+
+        // فاحص الكلمات السريع عند النقر
+        document.addEventListener('click', (e) => {
+            const token = e.target.closest('.tajweed-token, .qalqalah-token, .s8-token, .s9-token');
+            if (token) {
+                const rule = token.getAttribute('data-rule') || 'حكم تجويدي';
+                const word = token.textContent.trim();
+                const inspector = document.getElementById('token-inspector');
+                document.getElementById('inspector-badge').textContent = rule;
+                document.getElementById('inspector-word').textContent = word;
+                document.getElementById('inspector-desc').textContent = `حكم (${rule}) في رواية ورش عن نافع باللفظ المتقن.`;
+                inspector.classList.remove('hidden');
+            }
+        });
+
+        function closeTokenInspector() {
+            const inspector = document.getElementById('token-inspector');
+            if (inspector) inspector.classList.add('hidden');
+        }
+
+        // ملء الشاشة وإعادة الضبط الشاملة
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                showPresenterToast('تم تفعيل ملء الشاشة', '📺');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                    showPresenterToast('تم إلغاء ملء الشاشة', '🔲');
+                }
+            }
+        }
+
+        function resetAllInteractions() {
+            document.querySelectorAll('.motivation-card').forEach(card => {
+                const details = card.querySelector('.card-details');
+                const badge = card.querySelector('.status-badge');
+                if (details) details.classList.add('hidden');
+                card.classList.remove('border-emerald-800', 'bg-cream-50/60', 'ring-2', 'ring-gold-400/40');
+                if (badge) {
+                    badge.textContent = 'اضغط للكشف';
+                    badge.classList.replace('bg-emerald-100', 'bg-cream-100');
+                    badge.classList.replace('text-emerald-900', 'text-gray-500');
+                }
+            });
+
+            [1, 2, 3].forEach(id => {
+                if (waqfStates[id] && waqfStates[id].isStopped) toggleWaqf(id);
+            });
+
+            document.querySelectorAll('.ghunnah-target').forEach(el => el.classList.remove('ghunnah-active'));
+            updateGhunnahCount();
+
+            clearAllAnnotations();
+
+            // إعادة ضبط الشريحة 6 و 7 و 8 و 9
+            qalqalahActive = true; toggleQalqalahDemo(document.getElementById('btn-toggle-qalqalah'));
+            lathawiActive = true; toggleLetterHighlight('lathawi', document.querySelector('[onclick*="lathawi"]'));
+            jeemActive = true; toggleLetterHighlight('jeem', document.querySelector('[onclick*="jeem"]'));
+            activeS8Rules.clear();
+            document.querySelectorAll('.s8-token').forEach(t => t.className = 's8-token');
+            activeS9Rules.clear();
+            document.querySelectorAll('.s9-token').forEach(t => t.className = 's9-token');
+            closeTokenInspector();
+        }
+
+        // =========================================================
+        // محرك مستعرض المصحف التفاعلي الموحد والتلاوة الصوتية
+        // رواية ورش عن نافع (مصحف المدينة والمصحف المحمدي)
+        // =========================================================
+        let isMushafModalOpen = false;
+        let mushafMode = 'madinah'; // 'madinah' | 'mohammedi' | 'split'
+        let mushafCurrentPage = 1;
+        let mushafTotalPages = 15;
+        let mushafZoomLevel = 1.0;
+        let currentAnnotationTool = 'pan'; // 'pan' | 'highlighter' | 'box'
+        let currentAnnotationColor = '#EAB308';
+        
+        let pdfDocMadinah = null;
+        let pdfDocMohammedi = null;
+        let currentPdfDoc = null;
+
+        // خريطة ملفات الذاكرة عند ربط المجلد المحلي
+        const localBlobs = {
+            madinahPdf: null,
+            mohammediPdf: null,
+            audios: {} // '001': blobUrl, '087': blobUrl, ...
+        };
+
+        // تخزين التحديدات والرسومات لكل صفحة
+        // مفتاح الخريطة: mode_page -> مصفوفة من العناصر المرسومة
+        const pageAnnotations = {};
+
+        // قائمة السور الموثقة في الحزب 60 + سورة الفاتحة
+        const SURAH_DATA = [
+            { num: '001', name: '001 - سُورَةُ الفَاتِحَةِ', madinahPage: 1, mohammediPage: 1 },
+            { num: '087', name: '087 - سُورَةُ الأَعْلَىٰ', madinahPage: 2, mohammediPage: 2 },
+            { num: '088', name: '088 - سُورَةُ الغَاشِيَةِ', madinahPage: 3, mohammediPage: 3 },
+            { num: '089', name: '089 - سُورَةُ الفَجْرِ', madinahPage: 4, mohammediPage: 4 },
+            { num: '090', name: '090 - سُورَةُ البَلَدِ', madinahPage: 5, mohammediPage: 5 },
+            { num: '091', name: '091 - سُورَةُ الشَّمْسِ', madinahPage: 6, mohammediPage: 6 },
+            { num: '092', name: '092 - سُورَةُ اللَّيْلِ', madinahPage: 6, mohammediPage: 7 },
+            { num: '093', name: '093 - سُورَةُ الضُّحَىٰ', madinahPage: 7, mohammediPage: 8 },
+            { num: '094', name: '094 - سُورَةُ الشَّرْحِ', madinahPage: 7, mohammediPage: 8 },
+            { num: '095', name: '095 - سُورَةُ التِّينِ', madinahPage: 8, mohammediPage: 9 },
+            { num: '096', name: '096 - سُورَةُ العَلَقِ', madinahPage: 8, mohammediPage: 9 },
+            { num: '097', name: '097 - سُورَةُ القَدْرِ', madinahPage: 9, mohammediPage: 10 },
+            { num: '098', name: '098 - سُورَةُ البَيِّنَةِ', madinahPage: 9, mohammediPage: 10 },
+            { num: '099', name: '099 - سُورَةُ الزَّلْزَلَةِ', madinahPage: 10, mohammediPage: 12 },
+            { num: '100', name: '100 - سُورَةُ العَادِيَاتِ', madinahPage: 10, mohammediPage: 12 },
+            { num: '101', name: '101 - سُورَةُ القَارِعَةِ', madinahPage: 11, mohammediPage: 13 },
+            { num: '102', name: '102 - سُورَةُ التَّكَاثُرِ', madinahPage: 11, mohammediPage: 13 },
+            { num: '103', name: '103 - سُورَةُ العَصْرِ', madinahPage: 12, mohammediPage: 14 },
+            { num: '104', name: '104 - سُورَةُ الهُمَزَةِ', madinahPage: 12, mohammediPage: 14 },
+            { num: '105', name: '105 - سُورَةُ الفِيلِ', madinahPage: 12, mohammediPage: 15 },
+            { num: '106', name: '106 - سُورَةُ قُرَيْشٍ', madinahPage: 13, mohammediPage: 15 },
+            { num: '107', name: '107 - سُورَةُ المَاعُونِ', madinahPage: 13, mohammediPage: 16 },
+            { num: '108', name: '108 - سُورَةُ الكَوْثَرِ', madinahPage: 13, mohammediPage: 16 },
+            { num: '109', name: '109 - سُورَةُ الكَافِرُونَ', madinahPage: 14, mohammediPage: 17 },
+            { num: '110', name: '110 - سُورَةُ النَّصْرِ', madinahPage: 14, mohammediPage: 17 },
+            { num: '111', name: '111 - سُورَةُ المَسَدِ', madinahPage: 14, mohammediPage: 17 },
+            { num: '112', name: '112 - سُورَةُ الإِخْلَاصِ', madinahPage: 15, mohammediPage: 18 },
+            { num: '113', name: '113 - سُورَةُ الفَلَقِ', madinahPage: 15, mohammediPage: 18 },
+            { num: '114', name: '114 - سُورَةُ النَّاسِ', madinahPage: 15, mohammediPage: 18 }
+        ];
+
+        // تهيئة المشغل الصوتي الموحد
+        const mushafAudio = new Audio();
+        let currentSurahNum = '001';
+
+        function initMushafAudioPlayer() {
+            const selectEl = document.getElementById('mushaf-audio-surah-select');
+            if (!selectEl) return;
+            selectEl.innerHTML = '';
+            SURAH_DATA.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.num;
+                opt.textContent = s.name;
+                selectEl.appendChild(opt);
+            });
+
+            mushafAudio.addEventListener('timeupdate', () => {
+                if (!mushafAudio.duration) return;
+                const progress = (mushafAudio.currentTime / mushafAudio.duration) * 100;
+                const seekEl = document.getElementById('mushaf-audio-seek');
+                if (seekEl) seekEl.value = progress;
+                const currTimeEl = document.getElementById('mushaf-audio-curr-time');
+                if (currTimeEl) currTimeEl.textContent = formatTime(mushafAudio.currentTime);
+            });
+
+            mushafAudio.addEventListener('loadedmetadata', () => {
+                const durEl = document.getElementById('mushaf-audio-duration');
+                if (durEl) durEl.textContent = formatTime(mushafAudio.duration);
+            });
+
+            mushafAudio.addEventListener('ended', () => {
+                playNextSurah();
+            });
+
+            mushafAudio.addEventListener('play', () => {
+                updateAudioPlayIcons(true);
+            });
+
+            mushafAudio.addEventListener('pause', () => {
+                updateAudioPlayIcons(false);
+            });
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '00:00';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+        }
+
+        function updateAudioPlayIcons(isPlaying) {
+            const icon = isPlaying ? '⏸' : '▶';
+            const el1 = document.getElementById('mushaf-play-icon');
+            const el2 = document.getElementById('mini-play-icon');
+            if (el1) el1.textContent = icon;
+            if (el2) el2.textContent = icon;
+        }
+
+        function getAudioSource(num) {
+            if (localBlobs.audios[num]) {
+                return localBlobs.audios[num];
+            }
+            // مسارات محلية افتراضية
+            return `./audios/${num}.mp3`;
+        }
+
+        function changeSurahFromDropdown(surahNum, autoPlay = true) {
+            currentSurahNum = surahNum;
+            const surahInfo = SURAH_DATA.find(s => s.num === surahNum);
+            if (surahInfo) {
+                const miniTitle = document.getElementById('mini-surah-title');
+                if (miniTitle) miniTitle.textContent = surahInfo.name;
+                
+                // مزامنة صفحة المصحف تلقائياً مع السورة المختارة
+                const targetPage = mushafMode === 'mohammedi' ? surahInfo.mohammediPage : surahInfo.madinahPage;
+                if (targetPage && targetPage !== mushafCurrentPage) {
+                    jumpToMushafPage(targetPage);
+                }
+            }
+
+            mushafAudio.src = getAudioSource(surahNum);
+            mushafAudio.load();
+            if (autoPlay) {
+                mushafAudio.play().catch(e => {
+                    console.log('Audio autoplay prevented or CORS restriction:', e);
+                });
+            }
+        }
+
+        function toggleMushafAudio() {
+            if (!mushafAudio.src || mushafAudio.src.endsWith('/')) {
+                changeSurahFromDropdown(currentSurahNum, true);
+                return;
+            }
+            if (mushafAudio.paused) {
+                mushafAudio.play().catch(err => {
+                    console.log('Audio play error:', err);
+                    document.getElementById('mushaf-cors-alert')?.classList.remove('hidden');
+                });
+            } else {
+                mushafAudio.pause();
+            }
+        }
+
+        function seekMushafAudio(val) {
+            if (mushafAudio.duration) {
+                mushafAudio.currentTime = (val / 100) * mushafAudio.duration;
+            }
+        }
+
+        function setMushafAudioSpeed(rate) {
+            mushafAudio.playbackRate = rate;
+            ['075', '100', '125'].forEach(r => {
+                const btn = document.getElementById(`btn-speed-${r}`);
+                if (btn) {
+                    if ((rate === 0.75 && r === '075') || (rate === 1.0 && r === '100') || (rate === 1.25 && r === '125')) {
+                        btn.className = 'px-2 py-1 bg-gold-500 text-emerald-950 font-bold';
+                    } else {
+                        btn.className = 'px-2 py-1 text-emerald-200 hover:text-white hover:bg-emerald-800 transition';
+                    }
+                }
+            });
+            showPresenterToast(`تم ضبط سرعة التلاوة على ${rate}x`, '⚡');
+        }
+
+        function playNextSurah() {
+            const idx = SURAH_DATA.findIndex(s => s.num === currentSurahNum);
+            if (idx >= 0 && idx < SURAH_DATA.length - 1) {
+                const nextSurah = SURAH_DATA[idx + 1].num;
+                const selectEl = document.getElementById('mushaf-audio-surah-select');
+                if (selectEl) selectEl.value = nextSurah;
+                changeSurahFromDropdown(nextSurah, true);
+            }
+        }
+
+        // =========================================================
+        // تحميل وعرض مصاحف PDF (المدينة والمحمدي)
+        // =========================================================
+        async function loadPdfDocument(source) {
+            try {
+                if (typeof pdfjsLib === 'undefined') {
+                    throw new Error('PDF.js library not loaded yet');
+                }
+                const loadingTask = pdfjsLib.getDocument(source);
+                return await loadingTask.promise;
+            } catch (err) {
+                console.warn('PDF load warning for source:', source, err);
+                return null;
+            }
+        }
+
+        async function initMushafPdfs() {
+            // تحميل المصحفين بالتوازي (Parallel) لسرعة الأداء
+            const loadMadinahPromise = pdfDocMadinah ? Promise.resolve(pdfDocMadinah) : (async () => {
+                return await loadPdfDocument('./books/almadina.pdf') || 
+                             await loadPdfDocument('./books/المدينة.pdf') ||
+                             await loadPdfDocument('./books/madinah.pdf');
+            })();
+
+            const loadMohammediPromise = pdfDocMohammedi ? Promise.resolve(pdfDocMohammedi) : (async () => {
+                return await loadPdfDocument('./books/mohammedi.pdf') || 
+                             await loadPdfDocument('./books/المحمدي.pdf') ||
+                             await loadPdfDocument('./books/muhammadi.pdf');
+            })();
+
+            const [docMadinah, docMohammedi] = await Promise.all([loadMadinahPromise, loadMohammediPromise]);
+            if (docMadinah) pdfDocMadinah = docMadinah;
+            if (docMohammedi) pdfDocMohammedi = docMohammedi;
+
+            if (!pdfDocMadinah && !pdfDocMohammedi && !localBlobs.madinahPdf) {
+                document.getElementById('mushaf-cors-alert')?.classList.remove('hidden');
+            } else {
+                document.getElementById('mushaf-cors-alert')?.classList.add('hidden');
+            }
+
+            updateMushafDocContext();
+            await renderMushafPage();
+        }
+
+        function updateMushafDocContext() {
+            if (mushafMode === 'mohammedi') {
+                currentPdfDoc = pdfDocMohammedi || pdfDocMadinah;
+                mushafTotalPages = currentPdfDoc ? currentPdfDoc.numPages : 18;
+            } else {
+                currentPdfDoc = pdfDocMadinah || pdfDocMohammedi;
+                mushafTotalPages = currentPdfDoc ? currentPdfDoc.numPages : 15;
+            }
+
+            const totalEl = document.getElementById('mushaf-page-total');
+            if (totalEl) totalEl.textContent = `/ ${mushafTotalPages}`;
+            const pageInput = document.getElementById('mushaf-page-input');
+            if (pageInput) {
+                pageInput.max = mushafTotalPages;
+                pageInput.value = mushafCurrentPage;
+            }
+            updateSurahHint();
+        }
+
+        function updateSurahHint() {
+            const hintEl = document.getElementById('mushaf-surah-hint');
+            if (!hintEl) return;
+            const surah = SURAH_DATA.find(s => {
+                const p = mushafMode === 'mohammedi' ? s.mohammediPage : s.madinahPage;
+                return p === mushafCurrentPage;
+            });
+            if (surah) {
+                hintEl.textContent = `(${surah.name.split('-')[1]?.trim() || ''})`;
+            } else {
+                hintEl.textContent = '';
+            }
+        }
+
+        async function switchMushafMode(mode) {
+            mushafMode = mode;
+            ['madinah', 'mohammedi', 'split'].forEach(m => {
+                const btn = document.getElementById(`btn-mushaf-${m}`);
+                if (btn) {
+                    if (m === mode) btn.className = 'mushaf-tab active-tab px-3 py-1.5 rounded-lg bg-gold-500 text-emerald-950 shadow transition cursor-pointer font-bold';
+                    else btn.className = 'mushaf-tab px-3 py-1.5 rounded-lg text-emerald-100 hover:bg-emerald-800 transition cursor-pointer';
+                }
+            });
+
+            // التأكد من اكتمال تحميل المصحف المطلوب
+            if (mode === 'mohammedi' && !pdfDocMohammedi) {
+                showPresenterToast('جارٍ تحميل المصحف المحمدي الأصيل...', '⏳');
+                pdfDocMohammedi = await loadPdfDocument('./books/mohammedi.pdf') || 
+                                  await loadPdfDocument('./books/المحمدي.pdf') ||
+                                  await loadPdfDocument('./books/muhammadi.pdf');
+            } else if (mode === 'madinah' && !pdfDocMadinah) {
+                showPresenterToast('جارٍ تحميل مصحف المدينة المنورة...', '⏳');
+                pdfDocMadinah = await loadPdfDocument('./books/almadina.pdf') || 
+                                await loadPdfDocument('./books/المدينة.pdf') ||
+                                await loadPdfDocument('./books/madinah.pdf');
+            } else if (mode === 'split') {
+                if (!pdfDocMadinah) {
+                    pdfDocMadinah = await loadPdfDocument('./books/almadina.pdf') || 
+                                    await loadPdfDocument('./books/المدينة.pdf') ||
+                                    await loadPdfDocument('./books/madinah.pdf');
+                }
+                if (!pdfDocMohammedi) {
+                    pdfDocMohammedi = await loadPdfDocument('./books/mohammedi.pdf') || 
+                                      await loadPdfDocument('./books/المحمدي.pdf') ||
+                                      await loadPdfDocument('./books/muhammadi.pdf');
+                }
+            }
+
+            // مزامنة الصفحة تلقائياً مع السورة النشطة في المصحف الجديد
+            const surahInfo = SURAH_DATA.find(s => s.num === currentSurahNum);
+            if (surahInfo) {
+                mushafCurrentPage = (mode === 'mohammedi') ? surahInfo.mohammediPage : surahInfo.madinahPage;
+            }
+
+            const singleWrapper = document.getElementById('mushaf-canvas-wrapper');
+            const splitWrapper = document.getElementById('mushaf-split-container');
+
+            if (mode === 'split') {
+                if (singleWrapper) singleWrapper.classList.add('hidden');
+                if (splitWrapper) splitWrapper.classList.remove('hidden');
+                await renderSplitMushafs();
+            } else {
+                if (singleWrapper) singleWrapper.classList.remove('hidden');
+                if (splitWrapper) splitWrapper.classList.add('hidden');
+                updateMushafDocContext();
+                await renderMushafPage();
+            }
+        }
+
+        async function renderMushafPage() {
+            if (mushafMode === 'split') {
+                await renderSplitMushafs();
+                return;
+            }
+
+            if (!currentPdfDoc) {
+                await initMushafPdfs();
+                if (!currentPdfDoc) return;
+            }
+
+            const canvas = document.getElementById('pdf-render-canvas');
+            const annotCanvas = document.getElementById('pdf-annotation-canvas');
+            if (!canvas || !annotCanvas) return;
+
+            try {
+                const pageNum = Math.min(Math.max(1, mushafCurrentPage), currentPdfDoc.numPages);
+                mushafCurrentPage = pageNum;
+                const page = await currentPdfDoc.getPage(pageNum);
+
+                const dpr = window.devicePixelRatio || 1;
+                const scale = 1.6 * mushafZoomLevel;
+                const viewport = page.getViewport({ scale: scale });
+
+                canvas.width = Math.floor(viewport.width * dpr);
+                canvas.height = Math.floor(viewport.height * dpr);
+                canvas.style.width = `${Math.floor(viewport.width)}px`;
+                canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+                annotCanvas.width = canvas.width;
+                annotCanvas.height = canvas.height;
+                annotCanvas.style.width = canvas.style.width;
+                annotCanvas.style.height = canvas.style.height;
+
+                const ctx = canvas.getContext('2d');
+                const renderContext = {
+                    canvasContext: ctx,
+                    viewport: viewport,
+                    transform: [dpr, 0, 0, dpr, 0, 0]
+                };
+
+                await page.render(renderContext).promise;
+                redrawAnnotations();
+                updateSurahHint();
+            } catch (err) {
+                console.error('Render page error:', err);
+            }
+        }
+
+        async function renderSplitMushafs() {
+            if (!pdfDocMadinah || !pdfDocMohammedi) {
+                await initMushafPdfs();
+            }
+            const canvasMadinah = document.getElementById('pdf-split-madinah');
+            const canvasMohammedi = document.getElementById('pdf-split-mohammedi');
+            if (!canvasMadinah || !canvasMohammedi) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const splitScale = 1.2;
+
+            if (pdfDocMadinah) {
+                const p1 = await pdfDocMadinah.getPage(Math.min(mushafCurrentPage, pdfDocMadinah.numPages));
+                const v1 = p1.getViewport({ scale: splitScale });
+                canvasMadinah.width = Math.floor(v1.width * dpr);
+                canvasMadinah.height = Math.floor(v1.height * dpr);
+                canvasMadinah.style.width = `${Math.floor(v1.width)}px`;
+                canvasMadinah.style.height = `${Math.floor(v1.height)}px`;
+                await p1.render({ canvasContext: canvasMadinah.getContext('2d'), viewport: v1, transform: [dpr, 0, 0, dpr, 0, 0] }).promise;
+            }
+
+            if (pdfDocMohammedi) {
+                const p2 = await pdfDocMohammedi.getPage(Math.min(mushafCurrentPage, pdfDocMohammedi.numPages));
+                const v2 = p2.getViewport({ scale: splitScale });
+                canvasMohammedi.width = Math.floor(v2.width * dpr);
+                canvasMohammedi.height = Math.floor(v2.height * dpr);
+                canvasMohammedi.style.width = `${Math.floor(v2.width)}px`;
+                canvasMohammedi.style.height = `${Math.floor(v2.height)}px`;
+                await p2.render({ canvasContext: canvasMohammedi.getContext('2d'), viewport: v2, transform: [dpr, 0, 0, dpr, 0, 0] }).promise;
+            }
+        }
+
+        function mushafNextPage() {
+            if (mushafCurrentPage < mushafTotalPages) {
+                mushafCurrentPage++;
+                updatePageInputDisplay();
+                renderMushafPage();
+            }
+        }
+
+        function mushafPrevPage() {
+            if (mushafCurrentPage > 1) {
+                mushafCurrentPage--;
+                updatePageInputDisplay();
+                renderMushafPage();
+            }
+        }
+
+        function jumpToMushafPage(num) {
+            const p = parseInt(num, 10);
+            if (!isNaN(p) && p >= 1 && p <= mushafTotalPages) {
+                mushafCurrentPage = p;
+                updatePageInputDisplay();
+                renderMushafPage();
+            }
+        }
+
+        function updatePageInputDisplay() {
+            const el = document.getElementById('mushaf-page-input');
+            if (el) el.value = mushafCurrentPage;
+        }
+
+        function zoomMushaf(delta) {
+            mushafZoomLevel = Math.max(0.6, Math.min(2.5, mushafZoomLevel + delta));
+            const lbl = document.getElementById('mushaf-zoom-label');
+            if (lbl) lbl.textContent = `${Math.round(mushafZoomLevel * 100)}%`;
+            renderMushafPage();
+        }
+
+        function resetMushafZoom() {
+            mushafZoomLevel = 1.0;
+            const lbl = document.getElementById('mushaf-zoom-label');
+            if (lbl) lbl.textContent = '100%';
+            renderMushafPage();
+        }
+
+        // =========================================================
+        // أدوات التأشير والتظليل الشفاف والتحريك
+        // =========================================================
+        function setMushafAnnotationTool(tool) {
+            currentAnnotationTool = tool;
+            ['pan', 'highlighter', 'box'].forEach(t => {
+                const btn = document.getElementById(`tool-${t}`);
+                if (btn) {
+                    if (t === tool) btn.className = 'tool-btn active px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 bg-emerald-800 text-white shadow-sm cursor-pointer';
+                    else btn.className = 'tool-btn px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 hover:bg-cream-200 text-gray-700 cursor-pointer';
+                }
+            });
+
+            const viewport = document.getElementById('mushaf-viewport');
+            const annotCanvas = document.getElementById('pdf-annotation-canvas');
+            if (tool === 'pan') {
+                if (viewport) viewport.style.cursor = 'grab';
+                if (annotCanvas) annotCanvas.style.pointerEvents = 'none';
+            } else {
+                if (viewport) viewport.style.cursor = 'crosshair';
+                if (annotCanvas) annotCanvas.style.pointerEvents = 'auto';
+            }
+        }
+
+        function setMushafAnnotationColor(hexColor, btnElement) {
+            currentAnnotationColor = hexColor;
+            document.querySelectorAll('.color-dot').forEach(dot => dot.classList.remove('active-color'));
+            if (btnElement) btnElement.classList.add('active-color');
+            if (currentAnnotationTool === 'pan') setMushafAnnotationTool('highlighter');
+        }
+
+        // إعداد الرسم على الكانفاس (التظليل والإطار)
+        let isMushafDrawing = false;
+        let mushafStartX = 0, mushafStartY = 0;
+        let mushafCurrentStroke = [];
+
+        function initAnnotationEvents() {
+            const annotCanvas = document.getElementById('pdf-annotation-canvas');
+            const viewport = document.getElementById('mushaf-viewport');
+            if (!annotCanvas || !viewport) return;
+
+            // 1. تحريك الصفحة باليد (Pan)
+            let isPanning = false;
+            let panStartX = 0, panStartY = 0;
+            let scrollStartX = 0, scrollStartY = 0;
+
+            viewport.addEventListener('mousedown', (e) => {
+                if (currentAnnotationTool !== 'pan') return;
+                isPanning = true;
+                viewport.style.cursor = 'grabbing';
+                panStartX = e.pageX - viewport.offsetLeft;
+                panStartY = e.pageY - viewport.offsetTop;
+                scrollStartX = viewport.scrollLeft;
+                scrollStartY = viewport.scrollTop;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isPanning || currentAnnotationTool !== 'pan') return;
+                e.preventDefault();
+                const x = e.pageX - viewport.offsetLeft;
+                const y = e.pageY - viewport.offsetTop;
+                const walkX = (x - panStartX) * 1.5;
+                const walkY = (y - panStartY) * 1.5;
+                viewport.scrollLeft = scrollStartX - walkX;
+                viewport.scrollTop = scrollStartY - walkY;
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isPanning) {
+                    isPanning = false;
+                    viewport.style.cursor = 'grab';
+                }
+            });
+
+            // 2. الرسم بالأدوات (تظليل شفاف / إطار)
+            function getCanvasCoords(e) {
+                const rect = annotCanvas.getBoundingClientRect();
+                const scaleX = annotCanvas.width / rect.width;
+                const scaleY = annotCanvas.height / rect.height;
+                return {
+                    x: (e.clientX - rect.left) * scaleX,
+                    y: (e.clientY - rect.top) * scaleY,
+                    normX: (e.clientX - rect.left) / rect.width,
+                    normY: (e.clientY - rect.top) / rect.height
+                };
+            }
+
+            annotCanvas.addEventListener('mousedown', (e) => {
+                if (currentAnnotationTool === 'pan') return;
+                isMushafDrawing = true;
+                const pos = getCanvasCoords(e);
+                mushafStartX = pos.normX;
+                mushafStartY = pos.normY;
+
+                if (currentAnnotationTool === 'highlighter') {
+                    mushafCurrentStroke = [{ x: mushafStartX, y: mushafStartY }];
+                }
+            });
+
+            annotCanvas.addEventListener('mousemove', (e) => {
+                if (!isMushafDrawing) return;
+                const pos = getCanvasCoords(e);
+
+                if (currentAnnotationTool === 'highlighter') {
+                    mushafCurrentStroke.push({ x: pos.normX, y: pos.normY });
+                    redrawAnnotations();
+                    drawHighlighterStroke(mushafCurrentStroke, currentAnnotationColor, annotCanvas.getContext('2d'), annotCanvas.width, annotCanvas.height);
+                } else if (currentAnnotationTool === 'box') {
+                    redrawAnnotations();
+                    drawBoxRect(mushafStartX, mushafStartY, pos.normX - mushafStartX, pos.normY - mushafStartY, currentAnnotationColor, annotCanvas.getContext('2d'), annotCanvas.width, annotCanvas.height);
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!isMushafDrawing) return;
+                isMushafDrawing = false;
+                const pageKey = `${mushafMode}_${mushafCurrentPage}`;
+                if (!pageAnnotations[pageKey]) pageAnnotations[pageKey] = [];
+
+                if (currentAnnotationTool === 'highlighter' && mushafCurrentStroke.length > 1) {
+                    pageAnnotations[pageKey].push({
+                        type: 'highlighter',
+                        points: mushafCurrentStroke,
+                        color: currentAnnotationColor
+                    });
+                } else if (currentAnnotationTool === 'box') {
+                    const rect = annotCanvas.getBoundingClientRect();
+                    const endNormX = (e.clientX - rect.left) / rect.width;
+                    const endNormY = (e.clientY - rect.top) / rect.height;
+                    const w = endNormX - mushafStartX;
+                    const h = endNormY - mushafStartY;
+                    if (Math.abs(w) > 0.01 && Math.abs(h) > 0.01) {
+                        pageAnnotations[pageKey].push({
+                            type: 'box',
+                            x: mushafStartX,
+                            y: mushafStartY,
+                            w: w,
+                            h: h,
+                            color: currentAnnotationColor
+                        });
+                    }
+                }
+                mushafCurrentStroke = [];
+                redrawAnnotations();
+            });
+        }
+
+        function drawHighlighterStroke(points, color, ctx, w, h) {
+            if (!points || points.length < 2) return;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 26 * (w / 1000);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalAlpha = 0.38;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x * w, points[0].y * h);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x * w, points[i].y * h);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBoxRect(x, y, w, h, color, ctx, canvasW, canvasH) {
+            ctx.save();
+            const realX = x * canvasW;
+            const realY = y * canvasH;
+            const realW = w * canvasW;
+            const realH = h * canvasH;
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3.5 * (canvasW / 1000);
+            ctx.fillStyle = color;
+            ctx.globalAlpha = 0.15;
+            ctx.fillRect(realX, realY, realW, realH);
+
+            ctx.globalAlpha = 0.85;
+            ctx.strokeRect(realX, realY, realW, realH);
+            ctx.restore();
+        }
+
+        function redrawAnnotations() {
+            const annotCanvas = document.getElementById('pdf-annotation-canvas');
+            if (!annotCanvas) return;
+            const ctx = annotCanvas.getContext('2d');
+            ctx.clearRect(0, 0, annotCanvas.width, annotCanvas.height);
+
+            const pageKey = `${mushafMode}_${mushafCurrentPage}`;
+            const items = pageAnnotations[pageKey] || [];
+            items.forEach(item => {
+                if (item.type === 'highlighter') {
+                    drawHighlighterStroke(item.points, item.color, ctx, annotCanvas.width, annotCanvas.height);
+                } else if (item.type === 'box') {
+                    drawBoxRect(item.x, item.y, item.w, item.h, item.color, ctx, annotCanvas.width, annotCanvas.height);
+                }
+            });
+        }
+
+        function undoMushafAnnotation() {
+            const pageKey = `${mushafMode}_${mushafCurrentPage}`;
+            if (pageAnnotations[pageKey] && pageAnnotations[pageKey].length > 0) {
+                pageAnnotations[pageKey].pop();
+                redrawAnnotations();
+                showPresenterToast('تم التراجع عن آخر تحديد', '↩');
+            }
+        }
+
+        function clearMushafPageAnnotations() {
+            const pageKey = `${mushafMode}_${mushafCurrentPage}`;
+            if (pageAnnotations[pageKey] && pageAnnotations[pageKey].length > 0) {
+                pageAnnotations[pageKey] = [];
+                redrawAnnotations();
+                showPresenterToast('تم مسح جميع تحديدات الصفحة الحالية', '🗑️');
+            }
+        }
+
+        // =========================================================
+        // معالجة ربط المجلد المحلي (WebKit Directory Folder Linking)
+        // =========================================================
+        async function handleProjectFolderSelected(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+
+            let loadedAudios = 0;
+            let loadedMadinah = false;
+            let loadedMohammedi = false;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const name = file.name.toLowerCase();
+
+                // ملفات المصاحف PDF
+                if (name.endsWith('.pdf')) {
+                    const buf = await file.arrayBuffer();
+                    if (name.includes('almadina') || name.includes('madinah') || file.name.includes('المدينة')) {
+                        pdfDocMadinah = await pdfjsLib.getDocument({ data: buf }).promise;
+                        localBlobs.madinahPdf = true;
+                        loadedMadinah = true;
+                    } else if (name.includes('mohammedi') || name.includes('muhammadi') || file.name.includes('المحمدي')) {
+                        pdfDocMohammedi = await pdfjsLib.getDocument({ data: buf }).promise;
+                        localBlobs.mohammediPdf = true;
+                        loadedMohammedi = true;
+                    }
+                }
+
+                // ملفات التلاوة الصوتية MP3
+                if (name.endsWith('.mp3')) {
+                    const match = name.match(/(\d{3})/);
+                    if (match) {
+                        const surahNum = match[1];
+                        localBlobs.audios[surahNum] = URL.createObjectURL(file);
+                        loadedAudios++;
+                    }
+                }
+            }
+
+            document.getElementById('mushaf-cors-alert')?.classList.add('hidden');
+            updateMushafDocContext();
+            await renderMushafPage();
+
+            showPresenterToast(`تم ربط مجلد المشروع بنجاح! تم تحميل ${loadedAudios} تلاوة صوتية والمصاحف.`, '✅');
+        }
+
+        // =========================================================
+        // فتح وإغلاق وتصغير النافذة المنبثقة للمصحف
+        // =========================================================
+        function openMushafModal() {
+            isMushafModalOpen = true;
+            const modal = document.getElementById('mushaf-popup-modal');
+            const mini = document.getElementById('mushaf-mini-player');
+            if (modal) modal.classList.remove('hidden');
+            if (mini) mini.classList.add('hidden');
+
+            initMushafAudioPlayer();
+            initAnnotationEvents();
+            if (!currentPdfDoc) {
+                initMushafPdfs();
+            } else {
+                renderMushafPage();
+            }
+        }
+
+        function closeMushafModal() {
+            isMushafModalOpen = false;
+            const modal = document.getElementById('mushaf-popup-modal');
+            if (modal) modal.classList.add('hidden');
+
+            // إذا كان الصوت يعمل، إظهار المشغل المصغر لعدم قطعه
+            const mini = document.getElementById('mushaf-mini-player');
+            if (mini && mushafAudio && !mushafAudio.paused) {
+                mini.classList.remove('hidden');
+            }
+        }
+
+        function minimizeMushafModal() {
+            closeMushafModal();
+            const mini = document.getElementById('mushaf-mini-player');
+            if (mini) mini.classList.remove('hidden');
+            showPresenterToast('تم تصغير المصحف إلى الشريط العائم', '📌');
+        }
+
+        // تهيئة تلقائية عند التحميل
+        window.addEventListener('DOMContentLoaded', () => {
+            initMushafAudioPlayer();
+        });
+
+    </script>
+</body>
+</html>
