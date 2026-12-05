@@ -1,0 +1,297 @@
+-- ============================================================================
+-- منصة تعليم التجويد وتصحيح التلاوة برواية ورش عن نافع (من طريق الأزرق)
+-- Supabase PostgreSQL Schema + RLS + Triggers + Realtime
+-- ============================================================================
+
+-- تفعيل امتداد UUID إذا لم يكن مفعلاً
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ============================================================================
+-- 1. إنشاء الجداول الأساسية (مع حل الاعتماد الدائري بين profiles و halqat)
+-- ============================================================================
+
+-- 1.1 جدول المستخدمين والأدوار (يُنشأ أولاً بدون FK نحو halqat لتجنب الاعتماد الدائري)
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    full_name text NOT NULL DEFAULT '',
+    role text NOT NULL DEFAULT 'student' CHECK (role IN ('admin', 'teacher', 'student')),
+    halqa_id uuid, -- سيتم ربطه بجدول halqat عبر ALTER TABLE بعد إنشائه
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 1.2 جدول الحلقات / الأفواج
+CREATE TABLE IF NOT EXISTS public.halqat (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    teacher_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- حل الاعتماد الدائري: إضافة المفتاح الأجنبي من profiles.halqa_id إلى halqat.id
+ALTER TABLE public.profiles
+    DROP CONSTRAINT IF EXISTS profiles_halqa_id_fkey;
+
+ALTER TABLE public.profiles
+    ADD CONSTRAINT profiles_halqa_id_fkey
+    FOREIGN KEY (halqa_id) REFERENCES public.halqat(id) ON DELETE SET NULL;
+
+-- 1.3 جدول الدروس التفاعلية (يخزن القوالب الستة بصيغة JSONB مرنة)
+CREATE TABLE IF NOT EXISTS public.lessons (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    title text NOT NULL,
+    description text DEFAULT '',
+    order_index int NOT NULL DEFAULT 0,
+    blocks jsonb NOT NULL DEFAULT '[]'::jsonb,
+    is_published boolean NOT NULL DEFAULT false,
+    created_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- 1.4 جدول تقدم الطلاب وحل التمارين
+CREATE TABLE IF NOT EXISTS public.student_progress (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    student_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    lesson_id uuid NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
+    is_completed boolean NOT NULL DEFAULT false,
+    quiz_score int CHECK (quiz_score IS NULL OR (quiz_score >= 0 AND quiz_score <= 100)),
+    completed_at timestamptz,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (student_id, lesson_id)
+);
+
+-- 1.5 جدول تصحيحات التلاوة الحية (مواضع التلوين كلمة-بكلمة في المصحف لكل طالب)
+CREATE TABLE IF NOT EXISTS public.student_corrections (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    student_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    teacher_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    surah_number int NOT NULL CHECK (surah_number >= 1 AND surah_number <= 114),
+    ayah_number int NOT NULL CHECK (ayah_number >= 1),
+    word_indices jsonb NOT NULL DEFAULT '[]'::jsonb, -- مصفوفة أرقام الكلمات داخل الآية مثل [2, 3]
+    rule_category text NOT NULL, -- غنة، قلقلة، إمالة، نقل حركة، مخرج حرف، وقف
+    highlight_color text NOT NULL DEFAULT '#EAB308',
+    teacher_note text DEFAULT '',
+    is_resolved boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    resolved_at timestamptz
+);
+
+-- ============================================================================
+-- 2. الفهارس (Indexes) لتحسين سرعة الاستعلامات
+-- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_profiles_halqa_id ON public.profiles(halqa_id);
+CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
+CREATE INDEX IF NOT EXISTS idx_halqat_teacher_id ON public.halqat(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_lessons_order_index ON public.lessons(order_index);
+CREATE INDEX IF NOT EXISTS idx_student_progress_student ON public.student_progress(student_id);
+CREATE INDEX IF NOT EXISTS idx_student_progress_lesson ON public.student_progress(lesson_id);
+CREATE INDEX IF NOT EXISTS idx_corrections_student_surah ON public.student_corrections(student_id, surah_number, ayah_number);
+CREATE INDEX IF NOT EXISTS idx_corrections_teacher ON public.student_corrections(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_corrections_active ON public.student_corrections(student_id, is_resolved);
+
+-- ============================================================================
+-- 3. الدوال المساعدة والـ Triggers
+-- ============================================================================
+
+-- 3.1 دالة SECURITY DEFINER لجلب دور المستخدم الحالي دون التسبب في تكرار لا نهائي في RLS
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT role FROM public.profiles WHERE id = auth.uid();
+$$;
+
+-- 3.2 دالة التحقق مما إذا كان المستخدم الحالي أستاذاً أو مسؤولاً
+CREATE OR REPLACE FUNCTION public.is_teacher_or_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid() AND role IN ('teacher', 'admin')
+    );
+$$;
+
+-- 3.3 Trigger لإنشاء البروفايل تلقائياً عند تسجيل مستخدم جديد في auth.users
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    user_full_name text;
+    user_role text;
+BEGIN
+    user_full_name := COALESCE(
+        NEW.raw_user_meta_data->>'full_name',
+        split_part(NEW.email, '@', 1),
+        'مستخدم جديد'
+    );
+
+    -- السماح بتعيين 'student' فقط افتراضياً عند التسجيل الذاتي لأسباب أمنية
+    user_role := 'student';
+
+    INSERT INTO public.profiles (id, full_name, role)
+    VALUES (NEW.id, user_full_name, user_role)
+    ON CONFLICT (id) DO NOTHING;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- ============================================================================
+-- 4. تفعيل وسياسات الحماية (Row Level Security - RLS)
+-- ============================================================================
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.halqat ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.student_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.student_corrections ENABLE ROW LEVEL SECURITY;
+
+-- --- سياسات جدول profiles ---
+DROP POLICY IF EXISTS "profiles_select_own_or_staff" ON public.profiles;
+CREATE POLICY "profiles_select_own_or_staff"
+    ON public.profiles FOR SELECT
+    TO authenticated
+    USING (
+        id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "profiles_update_own_or_admin" ON public.profiles;
+CREATE POLICY "profiles_update_own_or_admin"
+    ON public.profiles FOR UPDATE
+    TO authenticated
+    USING (
+        id = auth.uid()
+        OR public.current_user_role() = 'admin'
+        OR public.current_user_role() = 'teacher'
+    )
+    WITH CHECK (
+        -- لا يستطيع الطالب ترقية دوره بنفسه
+        (id = auth.uid() AND role = public.current_user_role())
+        OR public.current_user_role() IN ('admin', 'teacher')
+    );
+
+-- --- سياسات جدول halqat ---
+DROP POLICY IF EXISTS "halqat_select_authenticated" ON public.halqat;
+CREATE POLICY "halqat_select_authenticated"
+    ON public.halqat FOR SELECT
+    TO authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "halqat_manage_staff" ON public.halqat;
+CREATE POLICY "halqat_manage_staff"
+    ON public.halqat FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());
+
+-- --- سياسات جدول lessons ---
+DROP POLICY IF EXISTS "lessons_select_published_or_staff" ON public.lessons;
+CREATE POLICY "lessons_select_published_or_staff"
+    ON public.lessons FOR SELECT
+    TO authenticated
+    USING (
+        is_published = true
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "lessons_manage_staff" ON public.lessons;
+CREATE POLICY "lessons_manage_staff"
+    ON public.lessons FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());
+
+-- --- سياسات جدول student_progress ---
+DROP POLICY IF EXISTS "progress_select_own_or_staff" ON public.student_progress;
+CREATE POLICY "progress_select_own_or_staff"
+    ON public.student_progress FOR SELECT
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "progress_insert_own" ON public.student_progress;
+CREATE POLICY "progress_insert_own"
+    ON public.student_progress FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "progress_update_own_or_staff" ON public.student_progress;
+CREATE POLICY "progress_update_own_or_staff"
+    ON public.student_progress FOR UPDATE
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    )
+    WITH CHECK (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+-- --- سياسات جدول student_corrections ---
+DROP POLICY IF EXISTS "corrections_select_own_or_staff" ON public.student_corrections;
+CREATE POLICY "corrections_select_own_or_staff"
+    ON public.student_corrections FOR SELECT
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "corrections_insert_staff" ON public.student_corrections;
+CREATE POLICY "corrections_insert_staff"
+    ON public.student_corrections FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        public.is_teacher_or_admin()
+        AND teacher_id = auth.uid()
+    );
+
+DROP POLICY IF EXISTS "corrections_update_staff" ON public.student_corrections;
+CREATE POLICY "corrections_update_staff"
+    ON public.student_corrections FOR UPDATE
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());
+
+DROP POLICY IF EXISTS "corrections_delete_staff" ON public.student_corrections;
+CREATE POLICY "corrections_delete_staff"
+    ON public.student_corrections FOR DELETE
+    TO authenticated
+    USING (public.is_teacher_or_admin());
+
+-- ============================================================================
+-- 5. تفعيل البث اللحظي (Supabase Realtime) على جدول student_corrections
+-- ============================================================================
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_publication_tables
+        WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = 'student_corrections'
+    ) THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE public.student_corrections;
+    END IF;
+END $$;
