@@ -5,7 +5,8 @@ import {
   ClipboardCheck,
   Highlighter,
   Layers,
-  PenTool
+  PenTool,
+  UserCog
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import TeacherLiveClassroom from '../components/TeacherLiveClassroom';
@@ -15,6 +16,7 @@ import LessonBuilder from '../components/LessonBuilder';
 import StudentLessonsView from '../components/StudentLessonsView';
 import StudentAttendanceCard from '../components/StudentAttendanceCard';
 import TeacherAnalyticsPanel from '../components/TeacherAnalyticsPanel';
+import UsersManagementPanel from '../components/UsersManagementPanel';
 import StudentWhiteboardsView from '../components/StudentWhiteboardsView';
 
 export default function DashboardPage({
@@ -37,7 +39,8 @@ export default function DashboardPage({
     { id: 'live', label: 'الحصة الحية والتصحيح', icon: Highlighter },
     { id: 'attendance', label: 'سجل الحضور والغياب', icon: ClipboardCheck },
     { id: 'builder', label: 'استوديو بناء الدروس', icon: Layers },
-    { id: 'analytics', label: 'رادار المتابعة والإحصائيات', icon: BarChart3 }
+    { id: 'analytics', label: 'رادار المتابعة والإحصائيات', icon: BarChart3 },
+    { id: 'users', label: 'إدارة الطلاب والرسائل', icon: UserCog }
   ];
 
   const studentTabs = [
@@ -112,6 +115,7 @@ export default function DashboardPage({
               }}
             />
           )}
+          {teacherTab === 'users' && <UsersManagementPanel />}
         </>
       ) : (
         <>

@@ -550,3 +550,135 @@ CREATE POLICY "session_attendance_manage_staff"
             )
         )
     );
+
+-- ============================================================================
+-- 10. نظام رسائل الأستاذ، الإنذارات المنبثقة، وإدارة حسابات الطلاب
+-- ============================================================================
+
+-- 10.1 إضافة عمود التجميد المؤقت لحسابات الطلاب وحمايته من التعديل الذاتي
+ALTER TABLE public.profiles
+    ADD COLUMN IF NOT EXISTS is_suspended boolean NOT NULL DEFAULT false;
+
+CREATE OR REPLACE FUNCTION public.current_user_is_suspended()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT COALESCE((SELECT is_suspended FROM public.profiles WHERE id = auth.uid()), false);
+$$;
+
+DROP POLICY IF EXISTS "profiles_update_own_or_admin" ON public.profiles;
+CREATE POLICY "profiles_update_own_or_admin"
+    ON public.profiles FOR UPDATE
+    TO authenticated
+    USING (
+        id = auth.uid()
+        OR public.current_user_role() = 'admin'
+        OR public.current_user_role() = 'teacher'
+    )
+    WITH CHECK (
+        (
+            id = auth.uid()
+            AND role = public.current_user_role()
+            AND is_suspended = public.current_user_is_suspended()
+        )
+        OR public.current_user_role() IN ('admin', 'teacher')
+    );
+
+-- 10.2 جدول رسائل الأستاذ والإنذارات المنبثقة (student_messages)
+CREATE TABLE IF NOT EXISTS public.student_messages (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    teacher_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    student_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    type text NOT NULL DEFAULT 'motivation' CHECK (type IN ('motivation', 'reminder', 'warning')),
+    title text NOT NULL DEFAULT 'رسالة خاصة من أستاذك',
+    body text NOT NULL,
+    is_auto boolean NOT NULL DEFAULT false,
+    is_read boolean NOT NULL DEFAULT false,
+    read_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_messages_student_unread
+    ON public.student_messages(student_id, is_read, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_student_messages_teacher
+    ON public.student_messages(teacher_id, created_at DESC);
+
+ALTER TABLE public.student_messages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "student_messages_select_own_or_staff" ON public.student_messages;
+CREATE POLICY "student_messages_select_own_or_staff"
+    ON public.student_messages FOR SELECT
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "student_messages_insert_staff" ON public.student_messages;
+CREATE POLICY "student_messages_insert_staff"
+    ON public.student_messages FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        public.is_teacher_or_admin()
+        AND teacher_id = auth.uid()
+    );
+
+DROP POLICY IF EXISTS "student_messages_update_read_or_staff" ON public.student_messages;
+CREATE POLICY "student_messages_update_read_or_staff"
+    ON public.student_messages FOR UPDATE
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    )
+    WITH CHECK (
+        public.is_teacher_or_admin()
+        OR (student_id = auth.uid() AND is_read = true)
+    );
+
+DROP POLICY IF EXISTS "student_messages_delete_staff" ON public.student_messages;
+CREATE POLICY "student_messages_delete_staff"
+    ON public.student_messages FOR DELETE
+    TO authenticated
+    USING (public.is_teacher_or_admin());
+
+-- 10.3 دالة آمنة لحذف حساب طالب نهائياً (تحقق أن المستدعي teacher أو admin)
+CREATE OR REPLACE FUNCTION public.delete_student_account(target_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+    target_role text;
+BEGIN
+    IF NOT public.is_teacher_or_admin() THEN
+        RAISE EXCEPTION 'غير مصرح لك بحذف حسابات الطلاب';
+    END IF;
+
+    IF target_user_id = auth.uid() THEN
+        RAISE EXCEPTION 'لا يمكنك حذف حسابك الشخصي عبر هذه الدالة';
+    END IF;
+
+    SELECT role INTO target_role
+    FROM public.profiles
+    WHERE id = target_user_id;
+
+    IF target_role IS NULL THEN
+        RAISE EXCEPTION 'حساب الطالب غير موجود';
+    END IF;
+
+    IF target_role <> 'student' THEN
+        RAISE EXCEPTION 'لا يمكن حذف حساب أستاذ أو مسؤول عبر هذه الدالة';
+    END IF;
+
+    DELETE FROM auth.users WHERE id = target_user_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_student_account(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.delete_student_account(uuid) TO authenticated;

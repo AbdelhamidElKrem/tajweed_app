@@ -5,6 +5,7 @@ import {
   CheckCheck,
   ClipboardCheck,
   History,
+  MessageSquarePlus,
   Plus,
   RefreshCw,
   Save,
@@ -14,6 +15,8 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useClassroomRoster } from '../hooks/useClassroomRoster';
 import { supabase } from '../lib/supabase';
+import { sendStudentMessage } from '../utils/messageHelper';
+import SendMessagePopover from './SendMessagePopover';
 import {
   ATTENDANCE_STATUSES,
   computeStudentAttendanceStats,
@@ -42,6 +45,7 @@ export default function AttendancePanel({ initialTarget = null }) {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
+  const [messagingStudent, setMessagingStudent] = useState(null);
 
   // ضبط الفوج الافتراضي أو القادم من لوحة التحليلات
   useEffect(() => {
@@ -296,16 +300,84 @@ export default function AttendancePanel({ initialTarget = null }) {
       .from('session_attendance')
       .upsert(attendanceRows, { onConflict: 'session_id,student_id' });
 
-    setSaving(false);
     if (attErr) {
+      setSaving(false);
       setErrorMsg(formatAttendanceError(attErr));
       return;
     }
 
+    // توليد إنذار تلقائي عند غياب الطالب بدون عذر للمرة الثانية أو الثالثة فأكثر
+    let autoWarnedCount = 0;
+    const newlyMarkedAbsentIds = attendanceRows
+      .filter((r) => r.status === 'absent')
+      .map((r) => r.student_id);
+
+    if (newlyMarkedAbsentIds.length > 0) {
+      const [
+        { data: allAbsentRows },
+        { data: recentAutoRows, error: msgCheckErr }
+      ] = await Promise.all([
+        supabase
+          .from('session_attendance')
+          .select('student_id')
+          .in('student_id', newlyMarkedAbsentIds)
+          .eq('status', 'absent'),
+        supabase
+          .from('student_messages')
+          .select('student_id, body, created_at')
+          .in('student_id', newlyMarkedAbsentIds)
+          .eq('is_auto', true)
+          .eq('type', 'warning')
+          .order('created_at', { ascending: false })
+      ]);
+
+      if (!msgCheckErr && allAbsentRows) {
+        const countByStudent = {};
+        allAbsentRows.forEach((row) => {
+          countByStudent[row.student_id] =
+            (countByStudent[row.student_id] || 0) + 1;
+        });
+
+        for (const sid of newlyMarkedAbsentIds) {
+          const totalAbsent = countByStudent[sid] || 0;
+          if (totalAbsent < 2) continue;
+
+          const msgBody =
+            totalAbsent === 2
+              ? 'تنبيه غياب تلقائي: تم تسجيل غيابك بدون عذر للمرة الثانية (إجمالي الغياب بدون عذر: 2 حصص). يرجى الحرص على الحضور أو إعلام الأستاذ بعذرك.'
+              : `إنذار غياب متكرر تلقائي: بلغ عدد غياباتك بدون عذر (${totalAbsent} حصص). نرجو الالتزام الفوري بالحضور أو التواصل مع أستاذ الحلقة لتفادي تجميد الحساب.`;
+
+          const alreadySentForCount = (recentAutoRows || []).some(
+            (m) =>
+              m.student_id === sid &&
+              (totalAbsent === 2
+                ? (m.body || '').includes('إجمالي الغياب بدون عذر: 2 حصص')
+                : (m.body || '').includes(`(${totalAbsent} حصص)`))
+          );
+
+          if (!alreadySentForCount) {
+            const res = await sendStudentMessage({
+              teacherId: user.id,
+              studentId: sid,
+              type: 'warning',
+              title: 'إنذار تلقائي بالغياب عن الحلقة',
+              body: msgBody,
+              isAuto: true
+            });
+            if (res?.data) autoWarnedCount++;
+          }
+        }
+      }
+    }
+
+    setSaving(false);
+    const baseMsg = editingSessionId
+      ? 'تم تحديث سجل الحصة وحفظ الأعذار والملاحظات بنجاح.'
+      : 'تم حفظ سجل الحضور والغياب للحصة بنجاح!';
     setStatusMsg(
-      editingSessionId
-        ? 'تم تحديث سجل الحصة وحفظ الأعذار والملاحظات بنجاح.'
-        : 'تم حفظ سجل الحضور والغياب للحصة بنجاح!'
+      autoWarnedCount > 0
+        ? `${baseMsg} (+ إرسال إنذار تلقائي لـ ${autoWarnedCount} طالب)`
+        : baseMsg
     );
     await loadHalqaSessions();
   }
@@ -551,6 +623,16 @@ export default function AttendancePanel({ initialTarget = null }) {
                             </span>
                           </span>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => setMessagingStudent(st)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[10px] font-bold transition"
+                          title="إرسال رسالة / تنبيه للطالب"
+                        >
+                          <MessageSquarePlus className="w-3 h-3" />
+                          <span>رسالة / تنبيه</span>
+                        </button>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -736,6 +818,19 @@ export default function AttendancePanel({ initialTarget = null }) {
           )}
         </aside>
       </div>
+
+      <SendMessagePopover
+        student={messagingStudent}
+        isOpen={Boolean(messagingStudent)}
+        onClose={() => setMessagingStudent(null)}
+        defaultType={
+          messagingStudent &&
+          (draftMap[messagingStudent.id]?.status === 'absent' ||
+            cumulativeStatsByStudent[messagingStudent.id]?.needsAttention)
+            ? 'warning'
+            : 'motivation'
+        }
+      />
     </div>
   );
 }

@@ -14,11 +14,25 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, role, halqa_id, created_at')
+      .select('id, full_name, role, halqa_id, is_suspended, created_at')
       .eq('id', userId)
       .single();
+
+    // احتياطي آمن إذا لم يُنفَّذ ترحيل عمود is_suspended بعد في Supabase
+    if (
+      error &&
+      (error.code === '42703' || error.message?.includes('is_suspended'))
+    ) {
+      const fallback = await supabase
+        .from('profiles')
+        .select('id, full_name, role, halqa_id, created_at')
+        .eq('id', userId)
+        .single();
+      data = fallback.data ? { ...fallback.data, is_suspended: false } : null;
+      error = fallback.error;
+    }
 
     if (!error && data) {
       setProfile(data);
@@ -93,6 +107,9 @@ export function AuthProvider({ children }) {
     profile,
     role: profile?.role ?? 'student',
     isStaff: profile?.role === 'teacher' || profile?.role === 'admin',
+    isSuspended: profile?.role === 'student' && Boolean(profile?.is_suspended),
+    refreshProfile: () =>
+      session?.user ? loadProfile(session.user.id) : Promise.resolve(),
     loading,
     isSupabaseConfigured,
     signIn,

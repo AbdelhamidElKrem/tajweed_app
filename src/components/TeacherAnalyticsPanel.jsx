@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarCheck2,
   History,
+  MessageSquarePlus,
   Radar,
   RefreshCw,
   Users
@@ -16,6 +17,7 @@ import {
   computeStudentAttendanceStats,
   formatArabicSessionDate
 } from '../utils/attendanceHelper';
+import SendMessagePopover from './SendMessagePopover';
 
 export default function TeacherAnalyticsPanel({ onEditSession }) {
   const { customTags } = useTajweedTags();
@@ -28,6 +30,7 @@ export default function TeacherAnalyticsPanel({ onEditSession }) {
   const [sessionRows, setSessionRows] = useState([]);
   const [attendanceRows, setAttendanceRows] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [messagingStudent, setMessagingStudent] = useState(null);
 
   const loadAnalytics = useCallback(async () => {
     if (!supabase) return;
@@ -265,6 +268,7 @@ export default function TeacherAnalyticsPanel({ onEditSession }) {
                     <th className="py-2.5 px-2">معدل التمارين</th>
                     <th className="py-2.5 px-2">أخطاء للمراجعة</th>
                     <th className="py-2.5 px-2">مواضع متقنة</th>
+                    <th className="py-2.5 px-2">تواصل</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-cream-200">
@@ -356,6 +360,17 @@ export default function TeacherAnalyticsPanel({ onEditSession }) {
                           <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold">
                             {resolvedErrors}
                           </span>
+                        </td>
+                        <td className="py-3 px-2">
+                          <button
+                            type="button"
+                            onClick={() => setMessagingStudent(st)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[10px] font-bold transition"
+                            title="إرسال رسالة / تنبيه للطالب"
+                          >
+                            <MessageSquarePlus className="w-3 h-3" />
+                            <span>رسالة</span>
+                          </button>
                         </td>
                       </tr>
                     );
@@ -476,6 +491,18 @@ export default function TeacherAnalyticsPanel({ onEditSession }) {
           )}
         </aside>
       </div>
+
+      <SendMessagePopover
+        student={messagingStudent}
+        isOpen={Boolean(messagingStudent)}
+        onClose={() => setMessagingStudent(null)}
+        defaultType={
+          messagingStudent &&
+          attendanceSummary.statsByStudent[messagingStudent.id]?.needsAttention
+            ? 'warning'
+            : 'motivation'
+        }
+      />
     </div>
   );
 }

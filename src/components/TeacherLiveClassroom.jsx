@@ -4,6 +4,7 @@ import {
   FileText,
   FolderPlus,
   Highlighter,
+  MessageSquarePlus,
   Plus,
   Trash2,
   UserCheck,
@@ -18,6 +19,7 @@ import WarshMushafViewer from './WarshMushafViewer';
 import SurahAudioPlayer from './SurahAudioPlayer';
 import MushafPdfModal from './MushafPdfModal';
 import TagManagerBar from './TagManagerBar';
+import SendMessagePopover from './SendMessagePopover';
 
 export default function TeacherLiveClassroom() {
   const { user } = useAuth();
@@ -55,6 +57,7 @@ export default function TeacherLiveClassroom() {
   const [focusedAyah, setFocusedAyah] = useState(null);
   const [playingAyah, setPlayingAyah] = useState(null);
   const [isPdfOpen, setIsPdfOpen] = useState(false);
+  const [isMsgPopoverOpen, setIsMsgPopoverOpen] = useState(false);
 
   const currentSurah = useMemo(
     () => warshQuran.surahs.find((s) => s.number === surahNumber) || warshQuran.surahs[0],
@@ -418,9 +421,22 @@ export default function TeacherLiveClassroom() {
               <h3 className="text-sm font-extrabold text-emerald-950">
                 سجل تنبيهات: {activeStudent?.full_name || '—'}
               </h3>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream-100 text-emerald-900">
-                {visibleCorrections.length}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {activeStudent && (
+                  <button
+                    type="button"
+                    onClick={() => setIsMsgPopoverOpen(true)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-[10px] font-bold transition"
+                    title="إرسال رسالة / تنبيه للطالب"
+                  >
+                    <MessageSquarePlus className="w-3 h-3" />
+                    <span>رسالة</span>
+                  </button>
+                )}
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream-100 text-emerald-900">
+                  {visibleCorrections.length}
+                </span>
+              </div>
             </div>
 
             <div className="flex items-center gap-1 bg-cream-100 p-1 rounded-xl text-[11px] font-bold">
@@ -598,6 +614,11 @@ export default function TeacherLiveClassroom() {
       </div>
 
       <MushafPdfModal isOpen={isPdfOpen} onClose={() => setIsPdfOpen(false)} />
+      <SendMessagePopover
+        student={activeStudent}
+        isOpen={isMsgPopoverOpen}
+        onClose={() => setIsMsgPopoverOpen(false)}
+      />
     </div>
   );
 }
