@@ -89,6 +89,11 @@ export function countIncompleteBlockTexts(blocks = []) {
         if (isIncompleteLessonText(cell)) count++;
       }
     }
+    for (const pr of blk.principles || []) {
+      if (isIncompleteLessonText(pr?.title)) count++;
+      if (isIncompleteLessonText(pr?.summary)) count++;
+      if (isIncompleteLessonText(pr?.details)) count++;
+    }
   }
   return count;
 }
@@ -148,6 +153,14 @@ export function cleanIncompleteBlockTexts(blocks = []) {
         cells: (r?.cells || []).map((cell) =>
           isIncompleteLessonText(cell) ? '' : cell
         )
+      }));
+    }
+    if (Array.isArray(next.principles)) {
+      next.principles = next.principles.map((pr) => ({
+        ...pr,
+        title: isIncompleteLessonText(pr?.title) ? '' : pr?.title || '',
+        summary: isIncompleteLessonText(pr?.summary) ? '' : pr?.summary || '',
+        details: isIncompleteLessonText(pr?.details) ? '' : pr?.details || ''
       }));
     }
     return next;

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Maximize2,
   Minimize2,
   Presentation,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useClassroomRoster } from '../hooks/useClassroomRoster';
+import { useHalqaLessonProgress } from '../hooks/useHalqaLessonProgress';
 import LessonBlockRenderer from './blocks/LessonBlockRenderer';
 
 export default function LessonPresenterModal({
@@ -25,6 +28,8 @@ export default function LessonPresenterModal({
   const { isStaff } = useAuth();
   const { halqat, selectedHalqaId, setSelectedHalqaId, filteredStudents } =
     useClassroomRoster(isOpen && isStaff);
+  const { completedSectionIds, savingProgress, toggleSectionCompleted } =
+    useHalqaLessonProgress(isOpen && isStaff ? selectedHalqaId : '', lesson?.id);
 
   const containerRef = useRef(null);
   const [slideIndex, setSlideIndex] = useState(0);
@@ -32,6 +37,31 @@ export default function LessonPresenterModal({
 
   const blocks = lesson?.blocks || [];
   const totalSlides = blocks.length;
+
+  const sectionsMeta = useMemo(() => {
+    const list = [];
+    blocks.forEach((b, idx) => {
+      if (b?.type === 'section_header') {
+        list.push({ id: b.id, title: b.title || `فقرة ${list.length + 1}`, slideIndex: idx });
+      }
+    });
+    return list;
+  }, [blocks]);
+
+  const activeSection = useMemo(() => {
+    let found = null;
+    for (let i = 0; i <= slideIndex && i < blocks.length; i++) {
+      if (blocks[i]?.type === 'section_header') {
+        found = { id: blocks[i].id, title: blocks[i].title || 'فقرة الدرس' };
+      }
+    }
+    return found || (lesson?.id ? { id: `lesson_full_${lesson.id}`, title: lesson.title } : null);
+  }, [blocks, slideIndex, lesson?.id, lesson?.title]);
+
+  const activeHalqaName = useMemo(
+    () => halqat.find((h) => h.id === selectedHalqaId)?.name || '',
+    [halqat, selectedHalqaId]
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -188,6 +218,32 @@ export default function LessonPresenterModal({
                 <span>المصحف والتصحيح</span>
               </button>
             )}
+
+            {selectedHalqaId !== 'all' && activeSection && (
+              <button
+                type="button"
+                disabled={savingProgress}
+                onClick={() => toggleSectionCompleted(activeSection.id)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-extrabold border transition ${
+                  completedSectionIds.includes(activeSection.id)
+                    ? 'bg-emerald-700 text-white border-emerald-700'
+                    : 'bg-gold-400 hover:bg-gold-500 text-emerald-950 border-gold-500'
+                }`}
+                title={`تحديد «${activeSection.title}» كمشروحة للفوج (${activeHalqaName})`}
+              >
+                {completedSectionIds.includes(activeSection.id) ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>مشروحة لـ {activeHalqaName} ✓</span>
+                  </>
+                ) : (
+                  <>
+                    <Circle className="w-3.5 h-3.5" />
+                    <span>تحديد كمشروحة للفوج ✓</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         )}
 
@@ -227,13 +283,48 @@ export default function LessonPresenterModal({
       </header>
 
       {/* مساحة الشريحة النشطة */}
-      <main className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-8 flex flex-col items-center">
+        {sectionsMeta.length > 0 && (
+          <div className="w-full max-w-5xl mb-4 flex flex-wrap items-center gap-1.5 bg-white/90 border border-cream-300 rounded-2xl px-3 py-2 text-xs">
+            <span className="font-extrabold text-emerald-950 ml-1">فقرات الدرس:</span>
+            {sectionsMeta.map((sec) => {
+              const isCur = activeSection?.id === sec.id;
+              const isDone = completedSectionIds.includes(sec.id);
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setSlideIndex(sec.slideIndex)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-bold border transition ${
+                    isCur
+                      ? 'bg-emerald-800 text-white border-emerald-800'
+                      : isDone
+                        ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                        : 'bg-cream-50 text-gray-700 border-cream-300 hover:bg-cream-100'
+                  }`}
+                >
+                  {isDone && <CheckCircle2 className="w-3 h-3 text-gold-400" />}
+                  <span>{sec.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="w-full max-w-5xl my-auto">
           {activeBlock ? (
             <LessonBlockRenderer
               key={activeBlock.id || slideIndex}
               block={activeBlock}
               isPresentation={true}
+              isSectionCompleted={
+                activeBlock.type === 'section_header' &&
+                completedSectionIds.includes(activeBlock.id)
+              }
+              activeHalqaName={activeHalqaName}
+              onToggleSectionCompleted={
+                selectedHalqaId !== 'all' ? toggleSectionCompleted : undefined
+              }
             />
           ) : (
             <div className="bg-white rounded-3xl border border-cream-300 p-10 text-center text-sm text-gray-500">

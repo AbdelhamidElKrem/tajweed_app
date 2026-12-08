@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { AlertTriangle, BookOpenCheck, Lock, Mail, UserPlus } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  BookOpenCheck,
+  Globe,
+  Lock,
+  Mail,
+  UserPlus
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import PublicCurriculumView from '../components/PublicCurriculumView';
 
 function translateAuthError(msg) {
   const m = String(msg || '').toLowerCase();
@@ -21,6 +30,7 @@ function translateAuthError(msg) {
 
 export default function AuthPage() {
   const { signIn, signUp, isSupabaseConfigured } = useAuth();
+  const [pageView, setPageView] = useState('auth'); // 'auth' | 'public_lessons'
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -50,8 +60,63 @@ export default function AuthPage() {
     }
   }
 
+  if (pageView === 'public_lessons') {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] pb-10">
+        <div className="bg-white border-b border-cream-300 sticky top-0 z-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPageView('auth');
+                  setMode('login');
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-emerald-950 border border-cream-300 text-xs font-extrabold transition"
+              >
+                تسجيل الدخول / حساب جديد
+              </button>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-800 text-white text-xs font-extrabold">
+                <Globe className="w-3.5 h-3.5 text-gold-300" />
+                <span>الدروس التمهيدية للعموم</span>
+              </span>
+            </div>
+            <span className="text-[11px] font-bold text-gray-500">
+              رواية ورش عن نافع من طريق الأزرق
+            </span>
+          </div>
+        </div>
+
+        <PublicCurriculumView
+          onRequestAuth={(targetMode) => {
+            setMode(targetMode || 'signup');
+            setPageView('auth');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center p-4 gap-5">
+      <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-cream-300 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setPageView('auth')}
+          className="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-extrabold shadow-sm"
+        >
+          بوابة الدخول والتسجيل
+        </button>
+        <button
+          type="button"
+          onClick={() => setPageView('public_lessons')}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-emerald-950 hover:bg-cream-100 text-xs font-extrabold transition"
+        >
+          <BookOpen className="w-4 h-4 text-gold-600" />
+          <span>الدروس التمهيدية للعموم (للزوار)</span>
+        </button>
+      </div>
+
       <div className="w-full max-w-md bg-white rounded-3xl border-2 border-emerald-800/30 shadow-xl p-6 sm:p-8 space-y-6">
         <div className="text-center space-y-2">
           <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-950 text-gold-400 flex items-center justify-center border-2 border-gold-400/60 shadow">
@@ -178,6 +243,25 @@ export default function AuthPage() {
           </button>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setPageView('public_lessons')}
+        className="w-full max-w-md bg-gradient-to-l from-amber-50 via-cream-50 to-white hover:from-amber-100 border-2 border-gold-400/70 rounded-2xl p-4 shadow-sm text-right flex items-center justify-between gap-3 transition"
+      >
+        <div className="space-y-0.5">
+          <div className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+            <Globe className="w-4 h-4 text-emerald-800" />
+            <span>جديد في المنصة؟ ابدأ التعلم قبل التسجيل</span>
+          </div>
+          <p className="text-[11px] text-gray-600">
+            تصفح مسار «الدروس التمهيدية للعموم» ودرس مبادئ التجويد العشرة ومراتب القراءة مجاناً.
+          </p>
+        </div>
+        <span className="px-3 py-1.5 rounded-xl bg-emerald-800 text-white text-xs font-extrabold shrink-0">
+          تصفح الآن
+        </span>
+      </button>
     </div>
   );
 }

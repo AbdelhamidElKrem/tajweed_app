@@ -682,3 +682,119 @@ $$;
 
 REVOKE ALL ON FUNCTION public.delete_student_account(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.delete_student_account(uuid) TO authenticated;
+
+-- ============================================================================
+-- 11. المسارات التعليمية (course_tracks)، صلاحيات الظهور، وتتبع فقرات كل فوج
+-- ============================================================================
+
+-- 11.1 جدول المسارات / التجميعات التعليمية (course_tracks)
+CREATE TABLE IF NOT EXISTS public.course_tracks (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    teacher_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+    title text NOT NULL,
+    description text DEFAULT '',
+    icon text DEFAULT 'BookOpen',
+    visibility text NOT NULL DEFAULT 'halqa_only' CHECK (visibility IN ('public', 'halqa_only')),
+    sort_order int NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_course_tracks_sort
+    ON public.course_tracks(sort_order ASC, created_at ASC);
+
+ALTER TABLE public.course_tracks ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "course_tracks_select_public_or_enrolled" ON public.course_tracks;
+CREATE POLICY "course_tracks_select_public_or_enrolled"
+    ON public.course_tracks FOR SELECT
+    TO anon, authenticated
+    USING (
+        visibility = 'public'
+        OR (
+            auth.role() = 'authenticated'
+            AND (
+                public.is_teacher_or_admin()
+                OR (SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()) IS NOT NULL
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "course_tracks_manage_staff" ON public.course_tracks;
+CREATE POLICY "course_tracks_manage_staff"
+    ON public.course_tracks FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());
+
+-- 11.2 ربط الدروس بالمسارات وتخصيص الظهور للعموم أو لأفواج محددة
+ALTER TABLE public.lessons
+    ADD COLUMN IF NOT EXISTS track_id uuid REFERENCES public.course_tracks(id) ON DELETE SET NULL;
+
+ALTER TABLE public.lessons
+    ADD COLUMN IF NOT EXISTS visibility text NOT NULL DEFAULT 'halqa_only'
+        CHECK (visibility IN ('public', 'halqa_only'));
+
+ALTER TABLE public.lessons
+    ADD COLUMN IF NOT EXISTS target_halqa_ids uuid[] NOT NULL DEFAULT '{}';
+
+CREATE INDEX IF NOT EXISTS idx_lessons_track_order
+    ON public.lessons(track_id, order_index ASC);
+
+DROP POLICY IF EXISTS "lessons_select_published_or_staff" ON public.lessons;
+CREATE POLICY "lessons_select_published_or_staff"
+    ON public.lessons FOR SELECT
+    TO anon, authenticated
+    USING (
+        (auth.role() = 'authenticated' AND public.is_teacher_or_admin())
+        OR (
+            is_published = true
+            AND (
+                visibility = 'public'
+                OR EXISTS (
+                    SELECT 1 FROM public.course_tracks ct
+                    WHERE ct.id = lessons.track_id AND ct.visibility = 'public'
+                )
+                OR (
+                    auth.role() = 'authenticated'
+                    AND (SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()) IS NOT NULL
+                    AND (
+                        COALESCE(array_length(target_halqa_ids, 1), 0) = 0
+                        OR (SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()) = ANY(target_halqa_ids)
+                    )
+                )
+            )
+        )
+    );
+
+-- 11.3 جدول تتبع الفقرات المشروحة لكل فوج (halqa_lesson_progress)
+CREATE TABLE IF NOT EXISTS public.halqa_lesson_progress (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    halqa_id uuid NOT NULL REFERENCES public.halqat(id) ON DELETE CASCADE,
+    lesson_id uuid NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
+    completed_section_ids text[] NOT NULL DEFAULT '{}',
+    last_taught_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (halqa_id, lesson_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_halqa_lesson_progress_halqa
+    ON public.halqa_lesson_progress(halqa_id, lesson_id);
+
+ALTER TABLE public.halqa_lesson_progress ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "halqa_lesson_progress_select_halqa_or_staff" ON public.halqa_lesson_progress;
+CREATE POLICY "halqa_lesson_progress_select_halqa_or_staff"
+    ON public.halqa_lesson_progress FOR SELECT
+    TO authenticated
+    USING (
+        public.is_teacher_or_admin()
+        OR halqa_id = (
+            SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+        )
+    );
+
+DROP POLICY IF EXISTS "halqa_lesson_progress_manage_staff" ON public.halqa_lesson_progress;
+CREATE POLICY "halqa_lesson_progress_manage_staff"
+    ON public.halqa_lesson_progress FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());

@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  CheckCircle2,
   Eye,
   EyeOff,
+  Globe,
   Layers,
+  Lock,
   Plus,
   Presentation,
   Save,
@@ -14,12 +17,16 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTajweedTags } from '../hooks/useTajweedTags';
+import { useClassroomRoster } from '../hooks/useClassroomRoster';
+import { useHalqaLessonProgress } from '../hooks/useHalqaLessonProgress';
 import { supabase } from '../lib/supabase';
-import { buildStarterLessons } from '../data/starterLessons';
+import { buildStarterCurriculum } from '../data/starterLessons';
 import WarshAyahPicker from './WarshAyahPicker';
 import LessonBlockRenderer from './blocks/LessonBlockRenderer';
 import LessonPresenterModal from './LessonPresenterModal';
 import TagManagerBar from './TagManagerBar';
+import TrackManagerPanel from './TrackManagerPanel';
+import SpecializedBlockEditors from './SpecializedBlockEditors';
 import { wordKey } from '../utils/warshHelper';
 import {
   cleanIncompleteBlockTexts,
@@ -28,10 +35,16 @@ import {
 } from '../utils/lessonTextGuard';
 
 const BLOCK_TYPES = [
-  { type: 'dual_definition', label: 'التعريف المزدوج والقاعدة' },
-  { type: 'examples_table', label: 'جدول الأمثلة المقارن' },
+  { type: 'section_header', label: 'بداية فقرة درس جديدة' },
+  { type: 'structured_principles', label: 'المبادئ والتعريفات والتقسيمات' },
+  { type: 'imam_biography', label: 'تراجم الأئمة والسند' },
   { type: 'poetry_witness', label: 'شواهد المتون الشعرية' },
-  { type: 'exception_and_alert', label: 'التعليل والاستثناءات والتنبيهات' },
+  { type: 'concept_tree', label: 'التشجير والمخططات الذهنية' },
+  { type: 'makhraj_card', label: 'مخارج الحروف والرسوم التشريحية' },
+  { type: 'tahrirat_matrix', label: 'جدول التحريرات والأوجه' },
+  { type: 'examples_table', label: 'جدول الأمثلة والتحويل الصوتي' },
+  { type: 'exception_and_alert', label: 'الاستثناءات والتعليل والتنبيهات' },
+  { type: 'dual_definition', label: 'التعريف المزدوج المختصر' },
   { type: 'theory_explanation', label: 'القاعدة والشرح المنظم' },
   { type: 'video_lesson', label: 'فيديو تعليمي (YouTube)' },
   { type: 'reveal_cards', label: 'بطاقات كشف المفاهيم' },
@@ -158,6 +171,86 @@ function createEmptyBlock(type) {
         verses: [{ sadr: '', ajuz: '' }],
         explanation: ''
       };
+    case 'section_header':
+      return {
+        id,
+        type,
+        section_number: 1,
+        title: '',
+        subtitle: ''
+      };
+    case 'structured_principles':
+      return {
+        id,
+        type,
+        title: '',
+        term_subtitle: '',
+        linguistic_def: '',
+        technical_def: '',
+        principles_title: '',
+        principles: [{ title: '', summary: '', details: '' }],
+        conditions_title: 'الحروف / الشروط',
+        mnemonic_phrase: '',
+        letters_or_badges: []
+      };
+    case 'imam_biography':
+      return {
+        id,
+        type,
+        title: 'سلسلة السند وتراجم الأئمة',
+        subtitle: '',
+        chain: [{ name: '', role_or_note: '' }],
+        imams: [
+          {
+            name: '',
+            birth_death: '',
+            teachers_students: '',
+            virtues: ''
+          }
+        ]
+      };
+    case 'concept_tree':
+      return {
+        id,
+        type,
+        title: 'التشجير والمخطط الذهني',
+        subtitle: '',
+        root_title: '',
+        root_subtitle: '',
+        branches: [
+          { title: '', subtitle: '', badge: '', items: [] },
+          { title: '', subtitle: '', badge: '', items: [] }
+        ]
+      };
+    case 'makhraj_card':
+      return {
+        id,
+        type,
+        title: '',
+        general_makhraj: '',
+        specific_makhraj: '',
+        nickname: '',
+        letters: [],
+        image_url: '',
+        articulation_note: ''
+      };
+    case 'tahrirat_matrix':
+      return {
+        id,
+        type,
+        title: 'جدول التحريرات والأوجه المقروء بها',
+        subtitle: '',
+        ayah_example: '',
+        allowed_ways_count: '',
+        columns: [
+          'مد البدل',
+          'ذوات الياء',
+          'اللين المهموز / العارض',
+          'الحكم والوجه المقروء به'
+        ],
+        rows: [{ cells: ['', '', '', ''], is_preferred: false, note: '' }],
+        preferred_summary: ''
+      };
     case 'exception_and_alert':
       return {
         id,
@@ -185,6 +278,12 @@ export default function LessonBuilder({
   const { user } = useAuth();
   const { allTags, customTags, addCustomTag, deleteCustomTag, reloadTags } =
     useTajweedTags();
+  const { halqat } = useClassroomRoster(true);
+
+  const [tracks, setTracks] = useState([]);
+  const [supportsTracks, setSupportsTracks] = useState(true);
+  const [selectedTrackFilter, setSelectedTrackFilter] = useState('all');
+  const [trackingHalqaId, setTrackingHalqaId] = useState('');
 
   const [lessons, setLessons] = useState([]);
   const [selectedLessonId, setSelectedLessonId] = useState(null);
@@ -198,6 +297,41 @@ export default function LessonBuilder({
 
   // إعدادات مؤقتة عند النقر على كلمات في محررات القوالب القرآنية
   const [activeRuleId, setActiveRuleId] = useState('ghunnah');
+
+  const {
+    completedSectionIds,
+    lastTaughtAt,
+    toggleSectionCompleted,
+    reloadProgress
+  } = useHalqaLessonProgress(trackingHalqaId, draft?.id);
+
+  useEffect(() => {
+    if (!trackingHalqaId && halqat.length > 0) {
+      setTrackingHalqaId(halqat[0].id);
+    }
+  }, [halqat, trackingHalqaId]);
+
+  async function loadTracks() {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('course_tracks')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      if (
+        error.code === '42P01' ||
+        error.message?.includes('course_tracks')
+      ) {
+        setSupportsTracks(false);
+      }
+      return;
+    }
+
+    setSupportsTracks(true);
+    if (data) setTracks(data);
+  }
 
   async function loadLessons() {
     if (!supabase) return;
@@ -216,6 +350,7 @@ export default function LessonBuilder({
   }
 
   useEffect(() => {
+    loadTracks();
     loadLessons();
   }, []);
 
@@ -231,15 +366,95 @@ export default function LessonBuilder({
     setSeeding(true);
     setMessage('');
 
-    const starter = buildStarterLessons();
-    const existingTitles = new Set(lessons.map((l) => l.title));
-    const toInsert = starter
-      .filter((s) => !existingTitles.has(s.title))
-      .map((s) => ({ ...s, created_by: user.id }));
+    const { tracks: seedTracks, lessons: seedLessons } =
+      buildStarterCurriculum();
+
+    const trackIdByKey = {};
+    let tracksReady = supportsTracks;
+
+    if (tracksReady) {
+      const { data: existingTracks, error: trCheckErr } = await supabase
+        .from('course_tracks')
+        .select('*');
+
+      if (trCheckErr) {
+        tracksReady = false;
+        setSupportsTracks(false);
+      } else {
+        const byTitle = {};
+        (existingTracks || []).forEach((t) => {
+          byTitle[t.title] = t;
+        });
+
+        for (const st of seedTracks) {
+          if (byTitle[st.title]) {
+            trackIdByKey[st.key] = byTitle[st.title].id;
+          } else {
+            const { data: createdTr } = await supabase
+              .from('course_tracks')
+              .insert({
+                teacher_id: user.id,
+                title: st.title,
+                description: st.description,
+                icon: st.icon,
+                visibility: st.visibility,
+                sort_order: st.sort_order
+              })
+              .select()
+              .single();
+            if (createdTr) trackIdByKey[st.key] = createdTr.id;
+          }
+        }
+      }
+    }
+
+    const existingByTitle = {};
+    lessons.forEach((l) => {
+      existingByTitle[l.title] = l;
+    });
+
+    const toInsert = seedLessons
+      .filter((s) => !existingByTitle[s.title])
+      .map((s) => {
+        const base = {
+          title: s.title,
+          description: s.description,
+          order_index: s.order_index,
+          is_published: s.is_published,
+          blocks: s.blocks,
+          created_by: user.id
+        };
+        if (tracksReady) {
+          base.track_id = trackIdByKey[s.track_key] || null;
+          base.visibility = s.visibility || 'halqa_only';
+          base.target_halqa_ids = s.target_halqa_ids || [];
+        }
+        return base;
+      });
+
+    // ربط الدروس التمهيدية السابقة بالمسارات تلقائياً إذا كانت بدون مسار
+    if (tracksReady) {
+      for (const s of seedLessons) {
+        const ex = existingByTitle[s.title];
+        if (ex && !ex.track_id && trackIdByKey[s.track_key]) {
+          await supabase
+            .from('lessons')
+            .update({
+              track_id: trackIdByKey[s.track_key],
+              visibility: s.visibility || 'halqa_only'
+            })
+            .eq('id', ex.id);
+        }
+      }
+    }
 
     if (toInsert.length === 0) {
       setSeeding(false);
-      setMessage(`الدروس التمهيدية (${starter.length} دروس) موجودة بالفعل في قاعدة البيانات.`);
+      await loadTracks();
+      await loadLessons();
+      setMessage(
+        `المسارات وأبواب المقرر (${seedLessons.length} درساً وباباً) مهيّأة ومحدّثة بالفعل.`
+      );
       return;
     }
 
@@ -255,25 +470,42 @@ export default function LessonBuilder({
     }
 
     if (data) {
+      await loadTracks();
       await loadLessons();
       await reloadTags();
-      setMessage(`تمت تهيئة ${data.length} دروس تمهيدية برواية ورش بنجاح!`);
+      setMessage(
+        `تمت تهيئة ${data.length} درساً وباباً ضمن مساري «الدروس العامة» و«مقرر رواية ورش (الأزرق)» بنجاح!`
+      );
     }
   }
 
   async function handleCreateNewLesson() {
     if (!supabase || !user) return;
     const nextOrder = lessons.length + 1;
+    const defaultTrackId =
+      selectedTrackFilter !== 'all' && selectedTrackFilter !== 'public'
+        ? selectedTrackFilter
+        : tracks[0]?.id || null;
+
+    const payload = {
+      title: `درس جديد ${nextOrder}`,
+      description: '',
+      order_index: nextOrder,
+      blocks: [createEmptyBlock('section_header'), createEmptyBlock('structured_principles')],
+      is_published: false,
+      created_by: user.id
+    };
+
+    if (supportsTracks) {
+      payload.track_id = defaultTrackId;
+      payload.visibility =
+        selectedTrackFilter === 'public' ? 'public' : 'halqa_only';
+      payload.target_halqa_ids = [];
+    }
+
     const { data, error } = await supabase
       .from('lessons')
-      .insert({
-        title: `درس جديد ${nextOrder}`,
-        description: '',
-        order_index: nextOrder,
-        blocks: [createEmptyBlock('reveal_cards')],
-        is_published: false,
-        created_by: user.id
-      })
+      .insert(payload)
       .select()
       .single();
 
@@ -288,16 +520,26 @@ export default function LessonBuilder({
     setSaving(true);
     setMessage('');
 
+    const payload = {
+      title: draft.title,
+      description: draft.description,
+      order_index: Number(draft.order_index) || 1,
+      blocks: draft.blocks || [],
+      is_published: Boolean(draft.is_published),
+      updated_at: new Date().toISOString()
+    };
+
+    if (supportsTracks) {
+      payload.track_id = draft.track_id || null;
+      payload.visibility = draft.visibility || 'halqa_only';
+      payload.target_halqa_ids = Array.isArray(draft.target_halqa_ids)
+        ? draft.target_halqa_ids
+        : [];
+    }
+
     const { data, error } = await supabase
       .from('lessons')
-      .update({
-        title: draft.title,
-        description: draft.description,
-        order_index: Number(draft.order_index) || 1,
-        blocks: draft.blocks || [],
-        is_published: Boolean(draft.is_published),
-        updated_at: new Date().toISOString()
-      })
+      .update(payload)
       .eq('id', draft.id)
       .select()
       .single();
@@ -358,6 +600,45 @@ export default function LessonBuilder({
     });
   }
 
+  const tracksById = useMemo(() => {
+    const map = {};
+    tracks.forEach((t) => {
+      map[t.id] = t;
+    });
+    return map;
+  }, [tracks]);
+
+  const filteredLessons = useMemo(() => {
+    if (selectedTrackFilter === 'all') return lessons;
+    if (selectedTrackFilter === 'unassigned') {
+      return lessons.filter((l) => !l.track_id);
+    }
+    return lessons.filter((l) => l.track_id === selectedTrackFilter);
+  }, [lessons, selectedTrackFilter]);
+
+  const activeHalqaObj = useMemo(
+    () => halqat.find((h) => h.id === trackingHalqaId) || null,
+    [halqat, trackingHalqaId]
+  );
+
+  const draftSectionsCount = useMemo(
+    () => (draft?.blocks || []).filter((b) => b.type === 'section_header').length,
+    [draft?.blocks]
+  );
+
+  function toggleDraftTargetHalqa(halqaId) {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const cur = Array.isArray(prev.target_halqa_ids)
+        ? prev.target_halqa_ids
+        : [];
+      const next = cur.includes(halqaId)
+        ? cur.filter((id) => id !== halqaId)
+        : [...cur, halqaId];
+      return { ...prev, target_halqa_ids: next };
+    });
+  }
+
   return (
     <div className="space-y-5">
       {/* شريط أدوات الاستوديو العلوي */}
@@ -378,9 +659,7 @@ export default function LessonBuilder({
           >
             <Sparkles className="w-4 h-4" />
             <span>
-              {seeding
-                ? 'جارٍ التهيئة...'
-                : 'تهيئة الدروس التمهيدية الجاهزة (9 دروس)'}
+              {seeding ? 'جارٍ التهيئة...' : 'تهيئة المسارات والمقرر الجاهز'}
             </span>
           </button>
 
@@ -401,79 +680,151 @@ export default function LessonBuilder({
         </div>
       )}
 
+      <TrackManagerPanel
+        tracks={tracks}
+        supportsTracks={supportsTracks}
+        onTracksChanged={async () => {
+          await loadTracks();
+          await loadLessons();
+        }}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* قائمة الدروس */}
         <aside className="lg:col-span-4 bg-white rounded-2xl border border-cream-300 p-4 shadow-sm space-y-2.5">
-          <div className="text-xs font-extrabold text-gray-500 pb-1 border-b border-cream-200">
-            قائمة الدروس ({lessons.length})
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-cream-200">
+            <span className="text-xs font-extrabold text-gray-500">
+              قائمة الدروس ({filteredLessons.length})
+            </span>
+            {tracks.length > 0 && (
+              <select
+                value={selectedTrackFilter}
+                onChange={(e) => setSelectedTrackFilter(e.target.value)}
+                className="max-w-[60%] px-2 py-1 rounded-lg border border-cream-300 bg-cream-50 text-[11px] font-bold text-emerald-950"
+              >
+                <option value="all">كل المسارات ({lessons.length})</option>
+                {tracks.map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    {tr.title}
+                  </option>
+                ))}
+                <option value="unassigned">غير مصنفة في مسار</option>
+              </select>
+            )}
           </div>
 
-          {lessons.length === 0 ? (
+          {filteredLessons.length === 0 ? (
             <p className="text-xs text-gray-500 bg-cream-50 p-3 rounded-xl">
-              لا توجد دروس بعد. اضغط على «تهيئة الدروس التمهيدية الجاهزة» للبدء فوراً.
+              لا توجد دروس مطابقة للتصفية الحالية. اضغط على «تهيئة المسارات والمقرر الجاهز» أو أنشئ درساً جديداً.
             </p>
           ) : (
             <div className="space-y-1.5 max-h-[65vh] overflow-y-auto">
-              {lessons.map((lesson) => (
-                <div
-                  key={lesson.id}
-                  onClick={() => selectLesson(lesson)}
-                  className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between gap-2 ${
-                    selectedLessonId === lesson.id
-                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
-                      : 'bg-cream-50/70 border-cream-300 hover:bg-cream-100 text-emerald-950'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">
-                      {lesson.order_index}. {lesson.title}
-              </div>
-                    <div
-                      className={`text-[10px] mt-0.5 ${
-                        selectedLessonId === lesson.id
-                          ? 'text-emerald-100'
-                          : 'text-gray-500'
-                      }`}
-                    >
-                      {(lesson.blocks || []).length} قوالب •{' '}
-                      {lesson.is_published ? 'منشور للطلاب' : 'مسودة'}
-              </div>
-              </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPresentingLesson(lesson);
-                      }}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${
-                        selectedLessonId === lesson.id
-                          ? 'bg-gold-400 text-emerald-950 hover:bg-gold-500'
-                          : 'bg-emerald-800 text-white hover:bg-emerald-900'
-                      }`}
-                      title="ابدأ شرح الدرس (وضع العرض)"
-                    >
-                      <Presentation className="w-3 h-3" />
-                      <span>شرح</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteLesson(lesson.id);
-                      }}
-                      className={`p-1 rounded-lg ${
-                        selectedLessonId === lesson.id
-                          ? 'text-rose-200 hover:text-white'
-                          : 'text-rose-500 hover:text-rose-700'
-                      }`}
-                      title="حذف الدرس"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-              </div>
-              </div>
-              ))}
+              {filteredLessons.map((lesson) => {
+                const tr = lesson.track_id ? tracksById[lesson.track_id] : null;
+                const isPublicLesson =
+                  (lesson.visibility || tr?.visibility) === 'public';
+                const sectionsCount = (lesson.blocks || []).filter(
+                  (b) => b.type === 'section_header'
+                ).length;
+
+                return (
+                  <div
+                    key={lesson.id}
+                    onClick={() => selectLesson(lesson)}
+                    className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between gap-2 ${
+                      selectedLessonId === lesson.id
+                        ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
+                        : 'bg-cream-50/70 border-cream-300 hover:bg-cream-100 text-emerald-950'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">
+                        {lesson.order_index}. {lesson.title}
+                      </div>
+                      <div
+                        className={`flex flex-wrap items-center gap-1.5 text-[10px] mt-1 ${
+                          selectedLessonId === lesson.id
+                            ? 'text-emerald-100'
+                            : 'text-gray-500'
+                        }`}
+                      >
+                        <span>{(lesson.blocks || []).length} قوالب</span>
+                        {sectionsCount > 0 && <span>• {sectionsCount} فقرات</span>}
+                        <span>
+                          • {lesson.is_published ? 'منشور' : 'مسودة'}
+                        </span>
+                        {supportsTracks && (
+                          <span
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded font-bold ${
+                              selectedLessonId === lesson.id
+                                ? 'bg-emerald-900/60 text-gold-300'
+                                : isPublicLesson
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {isPublicLesson ? (
+                              <>
+                                <Globe className="w-2.5 h-2.5" />
+                                <span>للعموم</span>
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-2.5 h-2.5" />
+                                <span>للأفواج</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      {tr && (
+                        <div
+                          className={`text-[10px] mt-0.5 truncate ${
+                            selectedLessonId === lesson.id
+                              ? 'text-gold-300'
+                              : 'text-emerald-800/80'
+                          }`}
+                        >
+                          المسار: {tr.title}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPresentingLesson(lesson);
+                        }}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${
+                          selectedLessonId === lesson.id
+                            ? 'bg-gold-400 text-emerald-950 hover:bg-gold-500'
+                            : 'bg-emerald-800 text-white hover:bg-emerald-900'
+                        }`}
+                        title="ابدأ شرح الدرس (وضع العرض)"
+                      >
+                        <Presentation className="w-3 h-3" />
+                        <span>شرح</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteLesson(lesson.id);
+                        }}
+                        className={`p-1 rounded-lg ${
+                          selectedLessonId === lesson.id
+                            ? 'text-rose-200 hover:text-white'
+                            : 'text-rose-500 hover:text-rose-700'
+                        }`}
+                        title="حذف الدرس"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </aside>
@@ -500,7 +851,7 @@ export default function LessonBuilder({
                       }
                       className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50 font-bold text-emerald-950 focus:outline-none focus:border-emerald-800"
                     />
-              </div>
+                  </div>
                   <div className="sm:col-span-2">
                     <label className="block font-bold text-gray-700 mb-1">
                       الترتيب
@@ -517,7 +868,7 @@ export default function LessonBuilder({
                       }
                       className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50 font-bold text-emerald-950"
                     />
-              </div>
+                  </div>
                   <div className="sm:col-span-3 flex items-end">
                     <button
                       type="button"
@@ -542,8 +893,171 @@ export default function LessonBuilder({
                         </>
                       )}
                     </button>
-              </div>
-              </div>
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block font-bold text-gray-700 mb-1">
+                    وصف موجز للدرس (اختياري)
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.description || ''}
+                    onChange={(e) =>
+                      setDraft({ ...draft, description: e.target.value })
+                    }
+                    placeholder="ملخص قصير لأهداف الدرس ومحاوره..."
+                    className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/40 text-emerald-950"
+                  />
+                </div>
+
+                {supportsTracks && (
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs pt-2 border-t border-cream-200">
+                    <div className="sm:col-span-6">
+                      <label className="block font-bold text-gray-700 mb-1">
+                        المسار التعليمي (Track)
+                      </label>
+                      <select
+                        value={draft.track_id || ''}
+                        onChange={(e) => {
+                          const nextTrackId = e.target.value || null;
+                          const matchedTrack = tracks.find(
+                            (t) => t.id === nextTrackId
+                          );
+                          setDraft({
+                            ...draft,
+                            track_id: nextTrackId,
+                            visibility: matchedTrack
+                              ? matchedTrack.visibility
+                              : draft.visibility || 'halqa_only'
+                          });
+                        }}
+                        className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 font-bold text-emerald-950"
+                      >
+                        <option value="">بدون مسار محدد</option>
+                        {tracks.map((tr) => (
+                          <option key={tr.id} value={tr.id}>
+                            {tr.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-6">
+                      <label className="block font-bold text-gray-700 mb-1">
+                        صلاحية النشر والظهور
+                      </label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft({ ...draft, visibility: 'public' })
+                          }
+                          className={`py-2 px-2.5 rounded-xl font-bold border flex items-center justify-center gap-1 transition ${
+                            (draft.visibility || 'halqa_only') === 'public'
+                              ? 'bg-emerald-800 text-white border-emerald-800'
+                              : 'bg-cream-50 text-gray-700 border-cream-300 hover:bg-cream-100'
+                          }`}
+                        >
+                          <Globe className="w-3.5 h-3.5" />
+                          <span>متاح للعموم</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft({ ...draft, visibility: 'halqa_only' })
+                          }
+                          className={`py-2 px-2.5 rounded-xl font-bold border flex items-center justify-center gap-1 transition ${
+                            (draft.visibility || 'halqa_only') === 'halqa_only'
+                              ? 'bg-amber-100 text-amber-950 border-amber-400'
+                              : 'bg-cream-50 text-gray-700 border-cream-300 hover:bg-cream-100'
+                          }`}
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>الأفواج فقط</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {(draft.visibility || 'halqa_only') === 'halqa_only' &&
+                      halqat.length > 0 && (
+                        <div className="sm:col-span-12 bg-cream-50 border border-cream-300 rounded-xl p-2.5 space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-emerald-950">
+                              تخصيص أفواج محددة (اتركه فارغاً ليشمل كل الأفواج المعتمدة):
+                            </span>
+                            {(draft.target_halqa_ids || []).length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraft({ ...draft, target_halqa_ids: [] })
+                                }
+                                className="text-[11px] font-bold text-emerald-800 hover:underline"
+                              >
+                                السماح لكل الأفواج
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {halqat.map((h) => {
+                              const selected = (
+                                draft.target_halqa_ids || []
+                              ).includes(h.id);
+                              return (
+                                <button
+                                  key={h.id}
+                                  type="button"
+                                  onClick={() => toggleDraftTargetHalqa(h.id)}
+                                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                                    selected
+                                      ? 'bg-emerald-800 text-white border-emerald-800'
+                                      : 'bg-white text-gray-700 border-cream-300 hover:bg-cream-100'
+                                  }`}
+                                >
+                                  {h.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                )}
+
+                {halqat.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cream-200 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-emerald-950">
+                        تتبع فقرات الفوج:
+                      </span>
+                      <select
+                        value={trackingHalqaId}
+                        onChange={(e) => setTrackingHalqaId(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-xl border border-cream-300 bg-cream-50 font-bold text-emerald-950"
+                      >
+                        {halqat.map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {draftSectionsCount > 0 && (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>
+                          {completedSectionIds.length} / {draftSectionsCount} فقرات مشروحة
+                        </span>
+                        {lastTaughtAt && (
+                          <span className="text-[10px] text-emerald-700/80">
+                            ({new Date(lastTaughtAt).toLocaleDateString('ar-MA')})
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cream-200">
                   <div className="flex flex-wrap items-center gap-2">
@@ -562,7 +1076,7 @@ export default function LessonBuilder({
                     >
                       {previewMode ? 'العودة للتحرير' : 'معاينة كطالب 👁️'}
                     </button>
-              </div>
+                  </div>
 
                   <button
                     type="button"
@@ -573,7 +1087,8 @@ export default function LessonBuilder({
                     <Save className="w-4 h-4" />
                     <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
                   </button>
-              </div>
+                </div>
+
                 <div className="pt-3 border-t border-cream-200 space-y-2">
                   <div className="text-xs font-extrabold text-emerald-950">
                     وسوم قواعد هذا الدرس (تظهر كأزرار سريعة في الحصة الحية):
@@ -622,9 +1137,21 @@ export default function LessonBuilder({
               {previewMode ? (
                 <div className="space-y-4">
                   {(draft.blocks || []).map((blk) => (
-                    <LessonBlockRenderer key={blk.id} block={blk} />
+                    <LessonBlockRenderer
+                      key={blk.id}
+                      block={blk}
+                      isPresentation={false}
+                      isSectionCompleted={
+                        blk.type === 'section_header' &&
+                        completedSectionIds.includes(blk.id)
+                      }
+                      activeHalqaName={activeHalqaObj?.name || ''}
+                      onToggleSectionCompleted={() =>
+                        toggleSectionCompleted(blk.id)
+                      }
+                    />
                   ))}
-              </div>
+                </div>
               ) : (
                 <div className="space-y-4">
                   {(draft.blocks || []).map((blk, idx) => (
@@ -639,6 +1166,14 @@ export default function LessonBuilder({
                       onChange={(updated) => updateBlock(idx, updated)}
                       onRemove={() => removeBlock(idx)}
                       onMove={(dir) => moveBlock(idx, dir)}
+                      isSectionCompleted={
+                        blk.type === 'section_header' &&
+                        completedSectionIds.includes(blk.id)
+                      }
+                      activeHalqaName={activeHalqaObj?.name || ''}
+                      onToggleSectionCompleted={() =>
+                        toggleSectionCompleted(blk.id)
+                      }
                     />
                   ))}
 
@@ -646,7 +1181,7 @@ export default function LessonBuilder({
                   <div className="bg-cream-100 border-2 border-dashed border-gold-400/70 rounded-2xl p-4 space-y-2.5">
                     <div className="text-xs font-extrabold text-emerald-950">
                       + إضافة قالب تفاعلي جديد للدرس:
-              </div>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {BLOCK_TYPES.map((bt) => (
                         <button
@@ -666,9 +1201,9 @@ export default function LessonBuilder({
                           + {bt.label}
                         </button>
                       ))}
-              </div>
-              </div>
-              </div>
+                    </div>
+                  </div>
+                </div>
               )}
             </>
           )}
@@ -677,7 +1212,10 @@ export default function LessonBuilder({
 
       <LessonPresenterModal
         isOpen={Boolean(presentingLesson)}
-        onClose={() => setPresentingLesson(null)}
+        onClose={() => {
+          setPresentingLesson(null);
+          reloadProgress();
+        }}
         lesson={presentingLesson}
         isMushafOpen={isMushafOpen}
         onOpenMushaf={onOpenMushaf}
@@ -697,10 +1235,15 @@ function BlockEditorCard({
   onSelectRuleId,
   onChange,
   onRemove,
-  onMove
+  onMove,
+  isSectionCompleted = false,
+  activeHalqaName = '',
+  onToggleSectionCompleted
 }) {
   const typeLabel =
     BLOCK_TYPES.find((t) => t.type === block.type)?.label || block.type;
+  const [bulkPoetryOpen, setBulkPoetryOpen] = useState(false);
+  const [bulkPoetryText, setBulkPoetryText] = useState('');
 
   const targetWords = block.target_words || [];
 
@@ -1426,6 +1969,29 @@ function BlockEditorCard({
               >
                 قالب ٣ أعمدة (الحالة/الكلمة/النطق)
               </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    columns: [
+                      'الحرف',
+                      'مثال من كلمة',
+                      'مثال من كلمتين',
+                      'مع التنوين',
+                      'النطق الفعلي'
+                    ],
+                    mushaf_columns: [1, 2, 3, 4],
+                    pronunciation_col_index: 4,
+                    rows: (block.rows || [{ cells: [] }]).map((r) => ({
+                      cells: [0, 1, 2, 3, 4].map((i) => r.cells?.[i] || '')
+                    }))
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-gold-100 hover:bg-gold-200 text-emerald-950 font-bold border border-gold-400"
+              >
+                قالب ٥ أعمدة (التحويل الصوتي)
+              </button>
             </div>
           </div>
 
@@ -1556,7 +2122,7 @@ function BlockEditorCard({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-gray-600">
-                صفوف الأمثلة ({(block.rows || []).length}) — ضع موضع الحكم بين [أقواس مربعة] لتمييزه باللون الذهبي
+                صفوف الأمثلة ({(block.rows || []).length}) — ضع موضع الحكم بين [أقواس] للتمييز الذهبي أو {'{أقواس}'} للتمييز الأخضر
               </span>
               <button
                 type="button"
@@ -1645,23 +2211,81 @@ function BlockEditorCard({
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-gray-700">
-                الأبيات الشعرية (الصدر والعجز)
+                الأبيات الشعرية ({(block.verses || []).length} بيت — غير محدود)
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  onChange({
-                    ...block,
-                    verses: [...(block.verses || []), { sadr: '', ajuz: '' }]
-                  })
-                }
-                className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold border border-emerald-200"
-              >
-                + إضافة بيت شعري
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setBulkPoetryOpen((v) => !v)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold border border-amber-300"
+                >
+                  {bulkPoetryOpen ? 'إغلاق اللصق المتعدد' : 'لصق قصيدة كاملة دفعة واحدة'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...block,
+                      verses: [...(block.verses || []), { sadr: '', ajuz: '' }]
+                    })
+                  }
+                  className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold border border-emerald-200"
+                >
+                  + إضافة بيت شعري
+                </button>
+              </div>
             </div>
+
+            {bulkPoetryOpen && (
+              <div className="bg-amber-50/70 border border-amber-300 rounded-xl p-3 space-y-2">
+                <p className="text-[11px] font-bold text-amber-950">
+                  الصق الأبيات (كل بيت في سطر، وافصل الصدر عن العجز بعلامة | أو ... أو ::):
+                </p>
+                <textarea
+                  rows={4}
+                  value={bulkPoetryText}
+                  onChange={(e) => setBulkPoetryText(e.target.value)}
+                  placeholder="مثال:&#10;إن مبادي كل فن عشرة | الحد والموضوع ثم الثمرة"
+                  className="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-quran text-sm"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const parsed = bulkPoetryText
+                        .split(/\r?\n/)
+                        .map((line) => line.trim())
+                        .filter(Boolean)
+                        .map((line) => {
+                          const parts = line
+                            .split(/\s*(?:\||::|\.\.\.|—)\s*/)
+                            .filter(Boolean);
+                          return {
+                            sadr: parts[0] || '',
+                            ajuz: parts.slice(1).join(' ') || ''
+                          };
+                        });
+                      if (parsed.length > 0) {
+                        const existingNonEmpty = (block.verses || []).filter(
+                          (v) => (v.sadr || '').trim() || (v.ajuz || '').trim()
+                        );
+                        onChange({
+                          ...block,
+                          verses: [...existingNonEmpty, ...parsed]
+                        });
+                        setBulkPoetryText('');
+                        setBulkPoetryOpen(false);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-800 text-white font-bold"
+                  >
+                    استيراد الأبيات إلى اللوحة
+                  </button>
+                </div>
+              </div>
+            )}
 
             {(block.verses || []).map((v, vIdx) => (
               <div
@@ -1859,6 +2483,14 @@ function BlockEditorCard({
           )}
         </div>
       )}
+
+      <SpecializedBlockEditors
+        block={block}
+        onChange={onChange}
+        isSectionCompleted={isSectionCompleted}
+        activeHalqaName={activeHalqaName}
+        onToggleSectionCompleted={onToggleSectionCompleted}
+      />
     </div>
   );
 }

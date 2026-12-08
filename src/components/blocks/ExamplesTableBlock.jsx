@@ -8,7 +8,7 @@ function renderHighlightedCell(text, isMushafCol, isPresentation) {
   const str = String(text ?? '');
   if (!str.trim()) return <span className="text-gray-400">—</span>;
 
-  const parts = str.split(/(\[[^\]]+\])/g);
+  const parts = str.split(/(\[[^\]]+\]|\{[^}]+\})/g);
   return (
     <span
       className={
@@ -26,6 +26,17 @@ function renderHighlightedCell(text, isMushafCol, isPresentation) {
             <span
               key={idx}
               className="px-1.5 py-0.5 mx-0.5 rounded-lg bg-gold-400/30 border border-gold-500/70 text-emerald-950 font-bold"
+            >
+              {inner}
+            </span>
+          );
+        }
+        if (part.startsWith('{') && part.endsWith('}')) {
+          const inner = part.slice(1, -1);
+          return (
+            <span
+              key={idx}
+              className="px-1.5 py-0.5 mx-0.5 rounded-lg bg-emerald-100 border border-emerald-500/70 text-emerald-950 font-bold"
             >
               {inner}
             </span>
