@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import warshQuran from '../data/warsh_quran.json';
 import { getRuleByCategory } from '../data/tajweedRules';
+import { isAyahNumberToken } from '../utils/warshHelper';
 
 const QUICK_SURAHS = [
   { number: 1, label: 'الفاتحة' },
@@ -21,7 +22,10 @@ export default function WarshMushafViewer({
   selectedWordIndices = [],
   onToggleWord,
   focusedAyah = null,
-  onClickCorrection
+  onClickCorrection,
+  onPlayAyah,
+  playingAyah = null,
+  customTags = []
 }) {
   const ayahRefs = useRef({});
 
@@ -32,7 +36,6 @@ export default function WarshMushafViewer({
     [surahNumber]
   );
 
-  // التمرير التلقائي للآية المستهدفة عند النقر على تنبيه
   useEffect(() => {
     if (!focusedAyah) return;
     const el = ayahRefs.current[focusedAyah];
@@ -41,7 +44,6 @@ export default function WarshMushafViewer({
     }
   }, [focusedAyah, surahNumber]);
 
-  // فهرسة التصحيحات الخاصة بالسورة الحالية حسب رقم الآية ورقم الكلمة
   const correctionsByAyahWord = useMemo(() => {
     const map = {};
     if (!showHighlights) return map;
@@ -96,14 +98,15 @@ export default function WarshMushafViewer({
         </div>
       </div>
 
-      {/* إطار عرض الآيات برواية ورش */}
+      {/* إطار عرض الآيات برواية ورش (ضبط مجمع الملك فهد) */}
       <div className="p-5 sm:p-8 max-h-[62vh] overflow-y-auto space-y-6">
         <div className="text-center border-b border-gold-400/40 pb-4 space-y-2">
           <h3 className="mushaf-text text-2xl sm:text-3xl font-bold text-emerald-950">
-            {surah.name}
+            سُورَةُ {surah.name}
           </h3>
           <div className="text-xs text-gray-500">
-            رواية ورش عن نافع من طريق الأزرق • {surah.revelation} • {surah.ayahs.length} آيات
+            مصحف المدينة برواية ورش عن نافع من طريق الأزرق • {surah.ayahs.length} آيات
+            {onPlayAyah && ' • انقر على رقم الآية للاستماع'}
           </div>
           {surah.number !== 1 && surah.number !== 9 && (
             <div className="mushaf-text text-xl sm:text-2xl text-emerald-900 pt-2">
@@ -112,91 +115,114 @@ export default function WarshMushafViewer({
           )}
         </div>
 
-        <div className="mushaf-text text-2xl sm:text-3xl leading-[2.7] text-gray-900 text-justify">
-          {surah.ayahs.map((ayahObj) => {
-            const words = ayahObj.text.trim().split(/\s+/);
-            const isFocused = Number(focusedAyah) === ayahObj.ayah;
+        <div
+          className={`mushaf-text text-2xl sm:text-3xl text-gray-900 ${
+            surah.number === 1
+              ? 'text-center max-w-xl mx-auto p-5 rounded-3xl border-2 border-gold-400/50 bg-cream-50/40'
+              : 'text-justify'
+          }`}
+        >
+            {surah.ayahs.map((ayahObj) => {
+              const words = ayahObj.text.trim().split(/\s+/);
+              const isFocused = Number(focusedAyah) === ayahObj.ayah;
+              const isPlayingThisAyah =
+                playingAyah &&
+                playingAyah.surahNumber === surah.number &&
+                playingAyah.ayahNumber === ayahObj.ayah;
 
-            return (
-              <span
-                key={ayahObj.ayah}
-                ref={(el) => {
-                  ayahRefs.current[ayahObj.ayah] = el;
-                }}
-                className={`inline rounded-xl transition-colors duration-300 ${
-                  isFocused ? 'bg-gold-400/20 ring-2 ring-gold-400/60 px-1' : ''
-                }`}
-              >
-                {words.map((word, wIdx) => {
-                  const correction = correctionsByAyahWord[ayahObj.ayah]?.[wIdx];
-                  const isSelected =
-                    interactiveMode === 'teacher' &&
-                    selectedAyah === ayahObj.ayah &&
-                    selectedWordIndices.includes(wIdx);
-
-                  const ruleInfo = correction
-                    ? getRuleByCategory(correction.rule_category)
-                    : null;
-
-                  const highlightStyle = correction
-                    ? {
-                        backgroundColor: correction.is_resolved
-                          ? 'rgba(16, 185, 129, 0.14)'
-                          : ruleInfo.bgLight,
-                        borderBottom: `3px solid ${
-                          correction.is_resolved
-                            ? '#10B981'
-                            : correction.highlight_color || ruleInfo.color
-                        }`,
-                        textDecoration: correction.is_resolved ? 'none' : 'none'
-                      }
-                    : isSelected
-                      ? {
-                          backgroundColor: 'rgba(212, 175, 55, 0.32)',
-                          outline: '2px solid #B59020'
-                        }
-                      : undefined;
-
-                  return (
-                    <span key={`${ayahObj.ayah}-${wIdx}`}>
-                      <span
-                        onClick={() => {
-                          if (interactiveMode === 'teacher' && onToggleWord) {
-                            onToggleWord(ayahObj.ayah, wIdx, word, correction || null);
-                          } else if (correction && onClickCorrection) {
-                            onClickCorrection(correction);
+              return (
+                <span
+                  key={ayahObj.ayah}
+                  ref={(el) => {
+                    ayahRefs.current[ayahObj.ayah] = el;
+                  }}
+                  className={`inline rounded-xl transition-colors duration-300 ${
+                    isPlayingThisAyah
+                      ? 'bg-amber-100/70 ring-2 ring-gold-400 px-1'
+                      : isFocused
+                        ? 'bg-gold-400/20 ring-2 ring-gold-400/60 px-1'
+                        : ''
+                  }`}
+                >
+                  {words.map((word, wIdx) => {
+                    if (isAyahNumberToken(word)) {
+                      return (
+                        <button
+                          key={`${ayahObj.ayah}-${wIdx}`}
+                          type="button"
+                          onClick={() =>
+                            onPlayAyah && onPlayAyah(surah.number, ayahObj.ayah)
                           }
-                        }}
-                        style={highlightStyle}
-                        title={
-                          correction
-                            ? `${ruleInfo.label}${
-                                correction.teacher_note
-                                  ? ` — ${correction.teacher_note}`
-                                  : ''
-                              }${correction.is_resolved ? ' (تم الإتقان)' : ''}`
-                            : interactiveMode === 'teacher'
-                              ? 'انقر لتحديد الكلمة'
-                              : undefined
+                          className={`inline-block px-1 mx-0.5 rounded-full transition cursor-pointer ${
+                            isPlayingThisAyah
+                              ? 'bg-gold-400 text-emerald-950 font-bold'
+                              : 'text-emerald-900 hover:text-gold-600 hover:bg-gold-400/20'
+                          }`}
+                        >
+                          {word}
+                        </button>
+                      );
+                    }
+
+                    const correction = correctionsByAyahWord[ayahObj.ayah]?.[wIdx];
+                    const isSelected =
+                      interactiveMode === 'teacher' &&
+                      selectedAyah === ayahObj.ayah &&
+                      selectedWordIndices.includes(wIdx);
+
+                    const ruleInfo = correction
+                      ? getRuleByCategory(correction.rule_category, customTags)
+                      : null;
+
+                    const highlightStyle = correction
+                      ? {
+                          backgroundColor: correction.is_resolved
+                            ? 'rgba(16, 185, 129, 0.14)'
+                            : ruleInfo.bgLight,
+                          borderBottom: `3px solid ${
+                            correction.is_resolved
+                              ? '#10B981'
+                              : correction.highlight_color || ruleInfo.color
+                          }`
                         }
-                        className={`inline-block px-1 rounded-md transition ${
-                          interactiveMode === 'teacher' || correction
-                            ? 'cursor-pointer hover:bg-cream-200/80'
-                            : ''
-                        }`}
-                      >
-                        {word}
-                      </span>{' '}
-                    </span>
-                  );
-                })}
-                <span className="inline-flex items-center justify-center w-7 h-7 mx-1 rounded-full border border-gold-500 text-xs font-sans font-extrabold text-emerald-950 bg-cream-100 align-middle">
-                  {ayahObj.ayah}
-                </span>{' '}
-              </span>
-            );
-          })}
-        </div>
+                      : isSelected
+                        ? {
+                            backgroundColor: 'rgba(212, 175, 55, 0.32)',
+                            outline: '2px solid #B59020'
+                          }
+                        : undefined;
+
+                    return (
+                      <span key={`${ayahObj.ayah}-${wIdx}`}>
+                        <span
+                          onClick={() => {
+                            if (interactiveMode === 'teacher' && onToggleWord) {
+                              onToggleWord(
+                                ayahObj.ayah,
+                                wIdx,
+                                word,
+                                correction || null
+                              );
+                            } else if (correction && onClickCorrection) {
+                              onClickCorrection(correction);
+                            }
+                          }}
+                          style={highlightStyle}
+                          className={`mushaf-word transition ${
+                            interactiveMode === 'teacher' || correction
+                              ? 'cursor-pointer hover:bg-cream-200/80'
+                              : ''
+                          }`}
+                        >
+                          {word}
+                        </span>{' '}
+                      </span>
+                    );
+                  })}
+                </span>
+              );
+            })}
+          </div>
       </div>
     </div>
   );

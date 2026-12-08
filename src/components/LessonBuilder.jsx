@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Eye,
   EyeOff,
   Layers,
   Plus,
+  Presentation,
   Save,
   Sparkles,
   Trash2
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useTajweedTags } from '../hooks/useTajweedTags';
 import { supabase } from '../lib/supabase';
 import { buildStarterLessons } from '../data/starterLessons';
-import { TAJWEED_RULES } from '../data/tajweedRules';
 import WarshAyahPicker from './WarshAyahPicker';
 import LessonBlockRenderer from './blocks/LessonBlockRenderer';
+import LessonPresenterModal from './LessonPresenterModal';
+import TagManagerBar from './TagManagerBar';
 import { wordKey } from '../utils/warshHelper';
+import {
+  cleanIncompleteBlockTexts,
+  countIncompleteBlockTexts,
+  isIncompleteLessonText
+} from '../utils/lessonTextGuard';
 
 const BLOCK_TYPES = [
+  { type: 'theory_explanation', label: 'القاعدة والشرح المنظم' },
+  { type: 'video_lesson', label: 'فيديو تعليمي (YouTube)' },
   { type: 'reveal_cards', label: 'بطاقات كشف المفاهيم' },
   { type: 'annotated_verses', label: 'تشريح الآيات (نقاط مضيئة)' },
   { type: 'stopping_simulator', label: 'محاكي الوصل والوقف' },
@@ -30,12 +41,31 @@ const BLOCK_TYPES = [
 function createEmptyBlock(type) {
   const id = `blk_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   switch (type) {
+    case 'theory_explanation':
+      return {
+        id,
+        type,
+        title: 'القاعدة والشرح المنظم',
+        golden_rule: '',
+        explanation: '',
+        key_points: []
+      };
+    case 'video_lesson':
+      return {
+        id,
+        type,
+        title: 'فيديو تعليمي توضيحي',
+        youtube_url: '',
+        start_seconds: '',
+        end_seconds: '',
+        caption: ''
+      };
     case 'reveal_cards':
       return {
         id,
         type,
         title: 'مفاهيم أساسية',
-        cards: [{ front: 'السؤال أو المبدأ', back: 'الشرح التفصيلي للقاعدة' }]
+        cards: [{ front: '', back: '' }]
       };
     case 'annotated_verses':
       return {
@@ -65,7 +95,7 @@ function createEmptyBlock(type) {
         surah_number: 114,
         from_ayah: 1,
         to_ayah: 6,
-        instruction: 'انقر على الكلمات التي تحتوي على الحكم المطلوب',
+        instruction: '',
         target_words: []
       };
     case 'multi_rule_board':
@@ -84,8 +114,8 @@ function createEmptyBlock(type) {
         type,
         quiz_type: 'mcq',
         title: 'تمرين تفاعلي',
-        question: 'اكتب نص السؤال هنا...',
-        options: ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث'],
+        question: '',
+        options: ['', '', ''],
         correct_index: 0,
         surah_number: 112,
         from_ayah: 1,
@@ -97,20 +127,28 @@ function createEmptyBlock(type) {
   }
 }
 
-export default function LessonBuilder() {
+export default function LessonBuilder({
+  isMushafOpen = false,
+  onOpenMushaf,
+  activeStudentId = '',
+  onSelectActiveStudent
+}) {
   const { user } = useAuth();
+  const { allTags, customTags, addCustomTag, deleteCustomTag, reloadTags } =
+    useTajweedTags();
 
   const [lessons, setLessons] = useState([]);
   const [selectedLessonId, setSelectedLessonId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [previewMode, setPreviewMode] = useState(false);
+  const [presentingLesson, setPresentingLesson] = useState(null);
 
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [message, setMessage] = useState('');
 
   // إعدادات مؤقتة عند النقر على كلمات في محررات القوالب القرآنية
-  const [activeRuleId, setActiveRuleId] = useState(TAJWEED_RULES[0].id);
+  const [activeRuleId, setActiveRuleId] = useState('ghunnah');
 
   async function loadLessons() {
     if (!supabase) return;
@@ -169,6 +207,7 @@ export default function LessonBuilder() {
 
     if (data) {
       await loadLessons();
+      await reloadTags();
       setMessage(`تمت تهيئة ${data.length} دروس تمهيدية برواية ورش بنجاح!`);
     }
   }
@@ -339,7 +378,7 @@ export default function LessonBuilder() {
                   <div className="min-w-0">
                     <div className="text-xs font-bold truncate">
                       {lesson.order_index}. {lesson.title}
-                    </div>
+              </div>
                     <div
                       className={`text-[10px] mt-0.5 ${
                         selectedLessonId === lesson.id
@@ -349,24 +388,42 @@ export default function LessonBuilder() {
                     >
                       {(lesson.blocks || []).length} قوالب •{' '}
                       {lesson.is_published ? 'منشور للطلاب' : 'مسودة'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteLesson(lesson.id);
-                    }}
-                    className={`p-1 rounded-lg ${
-                      selectedLessonId === lesson.id
-                        ? 'text-rose-200 hover:text-white'
-                        : 'text-rose-500 hover:text-rose-700'
-                    }`}
-                    title="حذف الدرس"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+              </div>
+              </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPresentingLesson(lesson);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${
+                        selectedLessonId === lesson.id
+                          ? 'bg-gold-400 text-emerald-950 hover:bg-gold-500'
+                          : 'bg-emerald-800 text-white hover:bg-emerald-900'
+                      }`}
+                      title="ابدأ شرح الدرس (وضع العرض)"
+                    >
+                      <Presentation className="w-3 h-3" />
+                      <span>شرح</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteLesson(lesson.id);
+                      }}
+                      className={`p-1 rounded-lg ${
+                        selectedLessonId === lesson.id
+                          ? 'text-rose-200 hover:text-white'
+                          : 'text-rose-500 hover:text-rose-700'
+                      }`}
+                      title="حذف الدرس"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+              </div>
+              </div>
               ))}
             </div>
           )}
@@ -394,7 +451,7 @@ export default function LessonBuilder() {
                       }
                       className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50 font-bold text-emerald-950 focus:outline-none focus:border-emerald-800"
                     />
-                  </div>
+              </div>
                   <div className="sm:col-span-2">
                     <label className="block font-bold text-gray-700 mb-1">
                       الترتيب
@@ -411,7 +468,7 @@ export default function LessonBuilder() {
                       }
                       className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50 font-bold text-emerald-950"
                     />
-                  </div>
+              </div>
                   <div className="sm:col-span-3 flex items-end">
                     <button
                       type="button"
@@ -436,11 +493,19 @@ export default function LessonBuilder() {
                         </>
                       )}
                     </button>
-                  </div>
-                </div>
+              </div>
+              </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cream-200">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPresentingLesson(draft)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gold-400 hover:bg-gold-500 text-emerald-950 text-xs font-extrabold shadow-sm transition"
+                    >
+                      <Presentation className="w-4 h-4" />
+                      <span>ابدأ شرح الدرس (وضع العرض)</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPreviewMode((v) => !v)}
@@ -448,7 +513,7 @@ export default function LessonBuilder() {
                     >
                       {previewMode ? 'العودة للتحرير' : 'معاينة كطالب 👁️'}
                     </button>
-                  </div>
+              </div>
 
                   <button
                     type="button"
@@ -459,15 +524,58 @@ export default function LessonBuilder() {
                     <Save className="w-4 h-4" />
                     <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
                   </button>
+              </div>
+                <div className="pt-3 border-t border-cream-200 space-y-2">
+                  <div className="text-xs font-extrabold text-emerald-950">
+                    وسوم قواعد هذا الدرس (تظهر كأزرار سريعة في الحصة الحية):
+                  </div>
+                  <TagManagerBar
+                    tags={customTags.filter((t) => t.lessonId === draft.id)}
+                    fixedLessonId={draft.id}
+                    onAddTag={addCustomTag}
+                    onDeleteTag={deleteCustomTag}
+                  />
                 </div>
               </div>
+
+              {countIncompleteBlockTexts(draft.blocks) > 0 && (
+                <div className="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-start gap-2 text-amber-950">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-extrabold">
+                        تنبيه: توجد نصوص تجريبية أو غير مكتملة (
+                        {countIncompleteBlockTexts(draft.blocks)}) في هذا الدرس
+                      </p>
+                      <p className="text-amber-800 mt-0.5">
+                        يُنصح باستبدال أي نص تجريبي بشرح علمي واضح قبل النشر؛ أو نظّف الحقول تلقائياً واكتب الشرح الصحيح.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraft((prev) => ({
+                        ...prev,
+                        blocks: cleanIncompleteBlockTexts(prev.blocks || [])
+                      }));
+                      setMessage(
+                        'تم تنظيف النصوص التجريبية غير المكتملة؛ راجع الحقول ثم اضغط «حفظ التغييرات».'
+                      );
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-sm transition shrink-0"
+                  >
+                    تنظيف النصوص التجريبية
+                  </button>
+                </div>
+              )}
 
               {previewMode ? (
                 <div className="space-y-4">
                   {(draft.blocks || []).map((blk) => (
                     <LessonBlockRenderer key={blk.id} block={blk} />
                   ))}
-                </div>
+              </div>
               ) : (
                 <div className="space-y-4">
                   {(draft.blocks || []).map((blk, idx) => (
@@ -476,6 +584,7 @@ export default function LessonBuilder() {
                       block={blk}
                       index={idx}
                       total={(draft.blocks || []).length}
+                      allTags={allTags}
                       activeRuleId={activeRuleId}
                       onSelectRuleId={setActiveRuleId}
                       onChange={(updated) => updateBlock(idx, updated)}
@@ -488,7 +597,7 @@ export default function LessonBuilder() {
                   <div className="bg-cream-100 border-2 border-dashed border-gold-400/70 rounded-2xl p-4 space-y-2.5">
                     <div className="text-xs font-extrabold text-emerald-950">
                       + إضافة قالب تفاعلي جديد للدرس:
-                    </div>
+              </div>
                     <div className="flex flex-wrap gap-2">
                       {BLOCK_TYPES.map((bt) => (
                         <button
@@ -508,14 +617,24 @@ export default function LessonBuilder() {
                           + {bt.label}
                         </button>
                       ))}
-                    </div>
-                  </div>
-                </div>
+              </div>
+              </div>
+              </div>
               )}
             </>
           )}
         </div>
       </div>
+
+      <LessonPresenterModal
+        isOpen={Boolean(presentingLesson)}
+        onClose={() => setPresentingLesson(null)}
+        lesson={presentingLesson}
+        isMushafOpen={isMushafOpen}
+        onOpenMushaf={onOpenMushaf}
+        activeStudentId={activeStudentId}
+        onSelectActiveStudent={onSelectActiveStudent}
+      />
     </div>
   );
 }
@@ -524,6 +643,7 @@ function BlockEditorCard({
   block,
   index,
   total,
+  allTags = [],
   activeRuleId,
   onSelectRuleId,
   onChange,
@@ -585,7 +705,7 @@ function BlockEditorCard({
             badge: 'ضبط ورش',
             color: '#065F46',
             title: wordText,
-            explanation: 'اكتب شرح علامة الضبط أو الحكم هنا'
+            explanation: ''
           }
         ];
     onChange({ ...block, target_words: next });
@@ -606,7 +726,7 @@ function BlockEditorCard({
             word_index: wordIndex,
             wasl_form: wordText,
             waqf_form: wordText,
-            rule_label: 'الوقف بالسكون / الهاء / مد العوض',
+            rule_label: '',
             explanation: ''
           }
         ];
@@ -727,7 +847,7 @@ function BlockEditorCard({
       {block.type === 'multi_rule_board' && (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5">
-            {TAJWEED_RULES.map((r) => (
+            {allTags.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -758,8 +878,7 @@ function BlockEditorCard({
               );
               if (!found) return null;
               return (
-                TAJWEED_RULES.find((r) => r.id === found.rule_id)?.color ||
-                '#065F46'
+                allTags.find((r) => r.id === found.rule_id)?.color || '#065F46'
               );
             }}
             helperText="اختر الحكم من الأعلى ثم انقر على الكلمات الموافقة له"
@@ -780,46 +899,78 @@ function BlockEditorCard({
             }
             helperText="انقر على كلمة لإضافة بطاقة شرح منبثقة فوقها"
           />
-          {targetWords.map((tw, twIdx) => (
-            <div
-              key={wordKey(tw.ayah, tw.word_index)}
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-cream-50 p-3 rounded-xl border border-cream-200 text-xs"
-            >
-              <input
-                type="text"
-                value={tw.title || ''}
-                onChange={(e) => {
-                  const next = [...targetWords];
-                  next[twIdx] = { ...next[twIdx], title: e.target.value };
-                  onChange({ ...block, target_words: next });
-                }}
-                placeholder="عنوان الشرح"
-                className="px-2 py-1.5 rounded-lg border border-cream-300 font-bold"
-              />
-              <input
-                type="text"
-                value={tw.badge || ''}
-                onChange={(e) => {
-                  const next = [...targetWords];
-                  next[twIdx] = { ...next[twIdx], badge: e.target.value };
-                  onChange({ ...block, target_words: next });
-                }}
-                placeholder="الوسم (مثلاً: نقل الحركة)"
-                className="px-2 py-1.5 rounded-lg border border-cream-300"
-              />
-              <input
-                type="text"
-                value={tw.explanation || ''}
-                onChange={(e) => {
-                  const next = [...targetWords];
-                  next[twIdx] = { ...next[twIdx], explanation: e.target.value };
-                  onChange({ ...block, target_words: next });
-                }}
-                placeholder="نص الشرح المنبثق"
-                className="px-2 py-1.5 rounded-lg border border-cream-300"
-              />
-            </div>
-          ))}
+          {targetWords.map((tw, twIdx) => {
+            const hasIncomplete = isIncompleteLessonText(tw.explanation);
+            return (
+              <div
+                key={wordKey(tw.ayah, tw.word_index)}
+                className={`p-3 rounded-xl border text-xs space-y-2 ${
+                  hasIncomplete
+                    ? 'bg-amber-50/90 border-amber-400'
+                    : 'bg-cream-50 border-cream-200'
+                }`}
+              >
+                {hasIncomplete && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-amber-900">
+                    <span className="inline-flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                      نص تجريبي غير مكتمل — استبدله بشرح علمي صحيح
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = [...targetWords];
+                        next[twIdx] = { ...next[twIdx], explanation: '' };
+                        onChange({ ...block, target_words: next });
+                      }}
+                      className="px-2 py-0.5 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950"
+                    >
+                      مسح النص التجريبي
+                    </button>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={tw.title || ''}
+                    onChange={(e) => {
+                      const next = [...targetWords];
+                      next[twIdx] = { ...next[twIdx], title: e.target.value };
+                      onChange({ ...block, target_words: next });
+                    }}
+                    placeholder="الكلمة أو عنوان الشرح"
+                    className="px-2 py-1.5 rounded-lg border border-cream-300 font-mushaf text-base"
+                  />
+                  <input
+                    type="text"
+                    value={tw.badge || ''}
+                    onChange={(e) => {
+                      const next = [...targetWords];
+                      next[twIdx] = { ...next[twIdx], badge: e.target.value };
+                      onChange({ ...block, target_words: next });
+                    }}
+                    placeholder="الوسم (مثلاً: نقل الحركة)"
+                    className="px-2 py-1.5 rounded-lg border border-cream-300"
+                  />
+                  <input
+                    type="text"
+                    value={tw.explanation || ''}
+                    onChange={(e) => {
+                      const next = [...targetWords];
+                      next[twIdx] = { ...next[twIdx], explanation: e.target.value };
+                      onChange({ ...block, target_words: next });
+                    }}
+                    placeholder="اكتب شرح علامة الضبط أو الحكم هنا..."
+                    className={`px-2 py-1.5 rounded-lg border ${
+                      hasIncomplete
+                        ? 'border-amber-500 bg-white'
+                        : 'border-cream-300'
+                    }`}
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -932,9 +1083,10 @@ function BlockEditorCard({
                       opts[oIdx] = e.target.value;
                       onChange({ ...block, options: opts });
                     }}
+                    placeholder={`الخيار ${oIdx + 1}`}
                     className="flex-1 px-2.5 py-1.5 rounded-lg border border-cream-300"
                   />
-                </div>
+              </div>
               ))}
             </div>
           ) : (
@@ -950,6 +1102,128 @@ function BlockEditorCard({
               helperText={`انقر على الكلمات المطلوب من الطالب استخراجها (${targetWords.length} محددة)`}
             />
           )}
+        </div>
+      )}
+
+      {block.type === 'theory_explanation' && (
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              نص القاعدة الذهبية
+            </label>
+            <input
+              type="text"
+              value={block.golden_rule || ''}
+              onChange={(e) => onChange({ ...block, golden_rule: e.target.value })}
+              placeholder="القاعدة المختصرة التي تبرز في الصندوق..."
+              className="w-full px-3 py-2 rounded-xl border border-gold-400/60 bg-cream-50 font-bold text-emerald-950"
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              الشرح المفصل (كل سطر يظهر كفقرة)
+            </label>
+            <textarea
+              rows={3}
+              value={
+                Array.isArray(block.paragraphs)
+                  ? block.paragraphs.join('\n')
+                  : block.explanation || ''
+              }
+              onChange={(e) =>
+                onChange({
+                  ...block,
+                  explanation: e.target.value,
+                  paragraphs: e.target.value.split('\n').filter((p) => p.trim())
+                })
+              }
+              placeholder="اكتب فقرات الشرح هنا..."
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/40"
+            />
+          </div>
+
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              النقاط الرئيسية والأمثلة (سطر لكل نقطة)
+            </label>
+            <textarea
+              rows={3}
+              value={(block.key_points || []).join('\n')}
+              onChange={(e) =>
+                onChange({
+                  ...block,
+                  key_points: e.target.value.split('\n').filter((p) => p.trim())
+                })
+              }
+              placeholder="أضف الأمثلة والتنبيهات التطبيقية..."
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/40"
+            />
+          </div>
+        </div>
+      )}
+
+      {block.type === 'video_lesson' && (
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              رابط الفيديو على YouTube
+            </label>
+            <input
+              type="url"
+              dir="ltr"
+              value={block.youtube_url || ''}
+              onChange={(e) => onChange({ ...block, youtube_url: e.target.value })}
+              placeholder="https://www.youtube.com/watch?v=..."
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50 text-left"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">
+                بداية المقطع بالثواني (اختياري)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={block.start_seconds || ''}
+                onChange={(e) =>
+                  onChange({ ...block, start_seconds: e.target.value })
+                }
+                placeholder="مثال: 45"
+                className="w-full px-3 py-2 rounded-xl border border-cream-300"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">
+                نهاية المقطع بالثواني (اختياري)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={block.end_seconds || ''}
+                onChange={(e) =>
+                  onChange({ ...block, end_seconds: e.target.value })
+                }
+                placeholder="مثال: 180"
+                className="w-full px-3 py-2 rounded-xl border border-cream-300"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              تعليق توضيحي أسفل الفيديو
+            </label>
+            <input
+              type="text"
+              value={block.caption || ''}
+              onChange={(e) => onChange({ ...block, caption: e.target.value })}
+              placeholder="ملاحظة للطالب أثناء مشاهدة المقطع..."
+              className="w-full px-3 py-2 rounded-xl border border-cream-300"
+            />
+          </div>
         </div>
       )}
     </div>

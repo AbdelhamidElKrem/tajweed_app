@@ -8,6 +8,14 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Tajawal', 'sans-serif'],
+        mushaf: [
+          'KFGQPC Warsh',
+          'Scheherazade New',
+          'Amiri Quran',
+          'Noto Naskh Arabic',
+          'Tajawal',
+          'serif'
+        ],
         quran: ['Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', 'Amiri', 'serif']
       },
       colors: {

@@ -295,3 +295,125 @@ BEGIN
         ALTER PUBLICATION supabase_realtime ADD TABLE public.student_corrections;
     END IF;
 END $$;
+
+-- ============================================================================
+-- 6. جدول التعليقات المنبثقة فوق الآيات (ayah_notes)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.ayah_notes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    teacher_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    surah_number int NOT NULL CHECK (surah_number >= 1 AND surah_number <= 114),
+    ayah_number int NOT NULL CHECK (ayah_number >= 1),
+    note_text text NOT NULL,
+    is_public_to_students boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ayah_notes_surah_ayah
+    ON public.ayah_notes(surah_number, ayah_number);
+
+ALTER TABLE public.ayah_notes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "ayah_notes_select_public_or_staff" ON public.ayah_notes;
+CREATE POLICY "ayah_notes_select_public_or_staff"
+    ON public.ayah_notes FOR SELECT
+    TO authenticated
+    USING (
+        is_public_to_students = true
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "ayah_notes_manage_staff" ON public.ayah_notes;
+CREATE POLICY "ayah_notes_manage_staff"
+    ON public.ayah_notes FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (
+        public.is_teacher_or_admin()
+        AND teacher_id = auth.uid()
+    );
+
+-- ============================================================================
+-- 7. جدول وسوم قواعد التجويد الديناميكية (tajweed_tags)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.tajweed_tags (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    teacher_id uuid REFERENCES public.profiles(id) ON DELETE CASCADE,
+    lesson_id uuid REFERENCES public.lessons(id) ON DELETE SET NULL,
+    label text NOT NULL,
+    short_label text NOT NULL,
+    category_group text DEFAULT 'عام',
+    color text NOT NULL DEFAULT '#065F46',
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tajweed_tags_lesson
+    ON public.tajweed_tags(lesson_id);
+
+ALTER TABLE public.tajweed_tags ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "tajweed_tags_select_authenticated" ON public.tajweed_tags;
+CREATE POLICY "tajweed_tags_select_authenticated"
+    ON public.tajweed_tags FOR SELECT
+    TO authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "tajweed_tags_manage_staff" ON public.tajweed_tags;
+CREATE POLICY "tajweed_tags_manage_staff"
+    ON public.tajweed_tags FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());
+
+-- ============================================================================
+-- 8. جدول السبورة البيضاء وسجل الشروحات (whiteboards)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.whiteboards (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    teacher_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    halqa_id uuid REFERENCES public.halqat(id) ON DELETE SET NULL,
+    title text NOT NULL DEFAULT 'سبورة شرح جديدة',
+    board_data jsonb NOT NULL DEFAULT '{}'::jsonb,
+    is_published boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_whiteboards_teacher_updated
+    ON public.whiteboards(teacher_id, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_whiteboards_halqa_published
+    ON public.whiteboards(halqa_id, is_published);
+
+ALTER TABLE public.whiteboards ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "whiteboards_select_student_or_owner" ON public.whiteboards;
+CREATE POLICY "whiteboards_select_student_or_owner"
+    ON public.whiteboards FOR SELECT
+    TO authenticated
+    USING (
+        public.current_user_role() = 'admin'
+        OR (public.is_teacher_or_admin() AND teacher_id = auth.uid())
+        OR (
+            is_published = true
+            AND (
+                halqa_id IS NULL
+                OR halqa_id = (
+                    SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+                )
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "whiteboards_manage_own_staff" ON public.whiteboards;
+CREATE POLICY "whiteboards_manage_own_staff"
+    ON public.whiteboards FOR ALL
+    TO authenticated
+    USING (
+        public.current_user_role() = 'admin'
+        OR (public.is_teacher_or_admin() AND teacher_id = auth.uid())
+    )
+    WITH CHECK (
+        public.current_user_role() = 'admin'
+        OR (public.is_teacher_or_admin() AND teacher_id = auth.uid())
+    );

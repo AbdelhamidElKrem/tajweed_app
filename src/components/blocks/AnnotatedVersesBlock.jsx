@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Info } from 'lucide-react';
 import {
-  getAyahWords,
+  getAyahRenderTokens,
   getAyahsInRange,
   getSurahByNumber,
   wordKey
 } from '../../utils/warshHelper';
+import { isIncompleteLessonText } from '../../utils/lessonTextGuard';
 
 export default function AnnotatedVersesBlock({ block }) {
   const surah = useMemo(
@@ -29,6 +30,25 @@ export default function AnnotatedVersesBlock({ block }) {
     () => (block.target_words && block.target_words[0]) || null
   );
 
+  useEffect(() => {
+    setActiveNote((prev) => {
+      const list = block.target_words || [];
+      if (list.length === 0) return null;
+      if (prev) {
+        const updated = list.find(
+          (item) => item.ayah === prev.ayah && item.word_index === prev.word_index
+        );
+        if (updated) return updated;
+      }
+      return list[0];
+    });
+  }, [block.id, block.target_words]);
+
+  const explanationText =
+    activeNote?.explanation && !isIncompleteLessonText(activeNote.explanation)
+      ? activeNote.explanation
+      : 'أضِف الشرح العلمي لهذه الكلمة من محرر الدروس في لوحة الأستاذ.';
+
   return (
     <div className="bg-white rounded-3xl border-2 border-emerald-800/30 p-5 sm:p-6 shadow-sm space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-200 pb-3">
@@ -46,43 +66,60 @@ export default function AnnotatedVersesBlock({ block }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        <div className="lg:col-span-7 bg-cream-50/70 border border-cream-300 rounded-2xl p-5 mushaf-text text-2xl sm:text-3xl leading-[2.6] text-gray-900">
+        <div
+          className="lg:col-span-7 bg-cream-50/70 border border-cream-300 rounded-2xl p-5 font-mushaf mushaf-text text-2xl sm:text-3xl text-gray-900"
+          style={{ lineHeight: 2.4, wordSpacing: '0.25em' }}
+        >
           {ayahs.map((ayahObj) => {
-            const words = getAyahWords(ayahObj.text);
+            const tokens = getAyahRenderTokens(ayahObj.text);
             return (
               <span key={ayahObj.ayah}>
-                {words.map((word, wIdx) => {
-                  const ann = annotationsMap[wordKey(ayahObj.ayah, wIdx)];
+                {tokens.map(({ wordIndex, word, trailingAyahNumber }) => {
+                  const ann = word
+                    ? annotationsMap[wordKey(ayahObj.ayah, wordIndex)]
+                    : null;
                   const isActive =
                     activeNote &&
                     activeNote.ayah === ayahObj.ayah &&
-                    activeNote.word_index === wIdx;
+                    activeNote.word_index === wordIndex;
+                  const color = ann?.color || '#065F46';
 
-                  if (!ann) {
-                    return <span key={`${ayahObj.ayah}-${wIdx}`}>{word} </span>;
+                  const wordNode = !word ? null : !ann ? (
+                    <span className="mushaf-word mx-1">{word}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveNote({ ...ann, wordText: word })}
+                      style={{
+                        backgroundColor: isActive ? color : `${color}1F`,
+                        color: isActive ? '#FFFFFF' : '#1F2937',
+                        borderColor: color
+                      }}
+                      className="mushaf-word mx-1 border-2 font-bold transition shadow-sm cursor-pointer"
+                    >
+                      {word}
+                    </button>
+                  );
+
+                  if (trailingAyahNumber) {
+                    return (
+                      <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                        <span className="inline-block whitespace-nowrap">
+                          {wordNode}
+                          <span className="inline-block ms-1 px-1 text-emerald-900 select-none">
+                            {trailingAyahNumber}
+                          </span>
+                        </span>{' '}
+                      </span>
+                    );
                   }
 
-                  const color = ann.color || '#065F46';
                   return (
-                    <span key={`${ayahObj.ayah}-${wIdx}`}>
-                      <button
-                        type="button"
-                        onClick={() => setActiveNote({ ...ann, wordText: word })}
-                        style={{
-                          backgroundColor: isActive ? color : `${color}1F`,
-                          color: isActive ? '#FFFFFF' : '#1F2937',
-                          borderColor: color
-                        }}
-                        className="inline-flex items-center px-2.5 py-0.5 mx-0.5 rounded-xl border-2 font-bold transition shadow-sm cursor-pointer"
-                      >
-                        {word}
-                      </button>{' '}
+                    <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                      {wordNode}{' '}
                     </span>
                   );
                 })}
-                <span className="inline-flex items-center justify-center w-6 h-6 mx-1 rounded-full border border-gold-500 text-xs font-sans font-extrabold text-emerald-950 bg-white align-middle">
-                  {ayahObj.ayah}
-                </span>{' '}
               </span>
             );
           })}
@@ -102,11 +139,11 @@ export default function AnnotatedVersesBlock({ block }) {
                   آية {activeNote.ayah}
                 </span>
               </div>
-              <h5 className="text-base font-extrabold text-emerald-950">
-                {activeNote.title}
+              <h5 className="font-mushaf text-xl sm:text-2xl font-normal text-emerald-950 leading-relaxed">
+                {activeNote.title || activeNote.wordText}
               </h5>
               <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                {activeNote.explanation}
+                {explanationText}
               </p>
             </>
           ) : (

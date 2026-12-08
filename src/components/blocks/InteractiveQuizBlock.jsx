@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import {
-  getAyahWords,
+  getAyahRenderTokens,
   getAyahsInRange,
   getSurahByNumber,
   wordKey
@@ -134,15 +134,18 @@ export default function InteractiveQuizBlock({ block, onScoreChange }) {
             {surah?.name} • انقر على الكلمات المطلوبة ثم اضغط «تحقق من الاستخراج»
           </div>
 
-          <div className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 mushaf-text text-2xl sm:text-3xl leading-[2.6] text-gray-900">
+          <div
+            className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 font-mushaf mushaf-text text-2xl sm:text-3xl text-gray-900"
+            style={{ lineHeight: 2.4, wordSpacing: '0.25em' }}
+          >
             {ayahs.map((ayahObj) => {
-              const words = getAyahWords(ayahObj.text);
+              const tokens = getAyahRenderTokens(ayahObj.text);
               return (
                 <span key={ayahObj.ayah}>
-                  {words.map((word, wIdx) => {
-                    const key = wordKey(ayahObj.ayah, wIdx);
-                    const isPicked = pickedKeys.includes(key);
-                    const isTarget = targetKeysSet.has(key);
+                  {tokens.map(({ wordIndex, word, trailingAyahNumber }) => {
+                    const key = wordKey(ayahObj.ayah, wordIndex);
+                    const isPicked = word ? pickedKeys.includes(key) : false;
+                    const isTarget = word ? targetKeysSet.has(key) : false;
 
                     let cls = 'hover:bg-cream-200/80';
                     if (!submittedExtraction && isPicked) {
@@ -157,21 +160,35 @@ export default function InteractiveQuizBlock({ block, onScoreChange }) {
                       }
                     }
 
+                    const wordNode = !word ? null : (
+                      <button
+                        type="button"
+                        onClick={() => toggleExtractionWord(ayahObj.ayah, wordIndex)}
+                        className={`mushaf-word mx-1 transition cursor-pointer ${cls}`}
+                      >
+                        {word}
+                      </button>
+                    );
+
+                    if (trailingAyahNumber) {
+                      return (
+                        <span key={key}>
+                          <span className="inline-block whitespace-nowrap">
+                            {wordNode}
+                            <span className="inline-block ms-1 px-1 text-emerald-900 select-none">
+                              {trailingAyahNumber}
+                            </span>
+                          </span>{' '}
+                        </span>
+                      );
+                    }
+
                     return (
                       <span key={key}>
-                        <button
-                          type="button"
-                          onClick={() => toggleExtractionWord(ayahObj.ayah, wIdx)}
-                          className={`inline-block px-1.5 py-0.5 rounded-xl transition cursor-pointer ${cls}`}
-                        >
-                          {word}
-                        </button>{' '}
+                        {wordNode}{' '}
                       </span>
                     );
                   })}
-                  <span className="inline-flex items-center justify-center w-6 h-6 mx-1 rounded-full border border-gold-500 text-xs font-sans font-extrabold text-emerald-950 bg-white align-middle">
-                    {ayahObj.ayah}
-                  </span>{' '}
                 </span>
               );
             })}

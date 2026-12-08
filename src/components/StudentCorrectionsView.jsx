@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, FileText, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useTajweedTags } from '../hooks/useTajweedTags';
 import { supabase } from '../lib/supabase';
 import warshQuran from '../data/warsh_quran.json';
 import { getRuleByCategory } from '../data/tajweedRules';
@@ -10,12 +11,14 @@ import MushafPdfModal from './MushafPdfModal';
 
 export default function StudentCorrectionsView() {
   const { user } = useAuth();
+  const { customTags } = useTajweedTags();
 
   const [corrections, setCorrections] = useState([]);
   const [filter, setFilter] = useState('active'); // 'all' | 'active' | 'resolved'
   const [showHighlights, setShowHighlights] = useState(true);
   const [surahNumber, setSurahNumber] = useState(1);
   const [focusedAyah, setFocusedAyah] = useState(null);
+  const [playingAyah, setPlayingAyah] = useState(null);
   const [isPdfOpen, setIsPdfOpen] = useState(false);
 
   const currentSurah = useMemo(
@@ -134,7 +137,12 @@ export default function StudentCorrectionsView() {
       </div>
 
       {/* مشغل التلاوة الصوتية */}
-      <SurahAudioPlayer surahNumber={surahNumber} surahName={currentSurah.name} />
+      <SurahAudioPlayer
+        surahNumber={surahNumber}
+        surahName={currentSurah.name}
+        activeAyah={playingAyah}
+        onClearActiveAyah={() => setPlayingAyah(null)}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* قائمة تنبيهات الطالب مرتبة بالسورة والآية */}
@@ -177,7 +185,7 @@ export default function StudentCorrectionsView() {
           ) : (
             <div className="max-h-[55vh] overflow-y-auto space-y-2">
               {filteredCorrections.map((c) => {
-                const rule = getRuleByCategory(c.rule_category);
+                const rule = getRuleByCategory(c.rule_category, customTags);
                 const surahObj = warshQuran.surahs.find(
                   (s) => s.number === Number(c.surah_number)
                 );
@@ -242,7 +250,12 @@ export default function StudentCorrectionsView() {
             showHighlights={showHighlights}
             interactiveMode="view"
             focusedAyah={focusedAyah}
+            customTags={customTags}
             onClickCorrection={(c) => setFocusedAyah(Number(c.ayah_number))}
+            playingAyah={playingAyah}
+            onPlayAyah={(sNum, aNum) =>
+              setPlayingAyah({ surahNumber: sNum, ayahNumber: aNum, triggerId: Date.now() })
+            }
           />
         </div>
       </div>

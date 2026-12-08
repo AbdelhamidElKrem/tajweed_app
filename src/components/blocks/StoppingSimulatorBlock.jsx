@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import {
-  getAyahWords,
+  getAyahRenderTokens,
   getAyahsInRange,
   getSurahByNumber,
   wordKey
@@ -53,38 +53,57 @@ export default function StoppingSimulatorBlock({ block }) {
         </button>
       </div>
 
-      <div className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 mushaf-text text-2xl sm:text-3xl leading-[2.6] text-gray-900">
+      <div
+        className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 font-mushaf mushaf-text text-2xl sm:text-3xl text-gray-900"
+        style={{ lineHeight: 2.4, wordSpacing: '0.25em' }}
+      >
         {ayahs.map((ayahObj) => {
-          const words = getAyahWords(ayahObj.text);
+          const tokens = getAyahRenderTokens(ayahObj.text);
           return (
             <span key={ayahObj.ayah}>
-              {words.map((word, wIdx) => {
-                const target = targetsMap[wordKey(ayahObj.ayah, wIdx)];
-                if (!target) {
-                  return <span key={`${ayahObj.ayah}-${wIdx}`}>{word} </span>;
+              {tokens.map(({ wordIndex, word, trailingAyahNumber }) => {
+                const target = word
+                  ? targetsMap[wordKey(ayahObj.ayah, wordIndex)]
+                  : null;
+                const displayWord = target
+                  ? isStopped
+                    ? target.waqf_form || word
+                    : target.wasl_form || word
+                  : word;
+
+                const wordNode = !displayWord ? null : !target ? (
+                  <span className="mushaf-word mx-1">{displayWord}</span>
+                ) : (
+                  <span
+                    className={`mushaf-word mx-1 border-2 font-bold transition-all ${
+                      isStopped
+                        ? 'bg-amber-100 border-gold-500 text-emerald-950'
+                        : 'bg-emerald-50 border-emerald-700 text-emerald-900'
+                    }`}
+                  >
+                    {displayWord}
+                  </span>
+                );
+
+                if (trailingAyahNumber) {
+                  return (
+                    <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                      <span className="inline-block whitespace-nowrap">
+                        {wordNode}
+                        <span className="inline-block ms-1 px-1 text-emerald-900 select-none">
+                          {trailingAyahNumber}
+                        </span>
+                      </span>{' '}
+                    </span>
+                  );
                 }
 
-                const displayWord = isStopped
-                  ? target.waqf_form || word
-                  : target.wasl_form || word;
-
                 return (
-                  <span key={`${ayahObj.ayah}-${wIdx}`}>
-                    <span
-                      className={`inline-block px-2.5 py-0.5 mx-0.5 rounded-xl border-2 font-bold transition-all ${
-                        isStopped
-                          ? 'bg-amber-100 border-gold-500 text-emerald-950'
-                          : 'bg-emerald-50 border-emerald-700 text-emerald-900'
-                      }`}
-                    >
-                      {displayWord}
-                    </span>{' '}
+                  <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                    {wordNode}{' '}
                   </span>
                 );
               })}
-              <span className="inline-flex items-center justify-center w-6 h-6 mx-1 rounded-full border border-gold-500 text-xs font-sans font-extrabold text-emerald-950 bg-white align-middle">
-                {ayahObj.ayah}
-              </span>{' '}
             </span>
           );
         })}

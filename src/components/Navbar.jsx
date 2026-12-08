@@ -1,4 +1,4 @@
-import { BookOpen, LogOut, ShieldCheck, User } from 'lucide-react';
+import { BookOpen, LogOut, PenTool, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const ROLE_LABELS = {
@@ -7,8 +7,8 @@ const ROLE_LABELS = {
   student: 'طالب'
 };
 
-export default function Navbar() {
-  const { user, profile, role, signOut } = useAuth();
+export default function Navbar({ onOpenWhiteboard }) {
+  const { user, profile, role, isStaff, signOut } = useAuth();
 
   return (
     <header className="sticky top-0 z-30 bg-gradient-to-l from-emerald-950 via-emerald-900 to-emerald-950 text-white border-b-2 border-gold-400/50 shadow-md">
@@ -28,7 +28,24 @@ export default function Navbar() {
         </div>
 
         {user && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {onOpenWhiteboard && (
+              <button
+                type="button"
+                onClick={onOpenWhiteboard}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gold-400 hover:bg-gold-500 text-emerald-950 text-xs font-extrabold shadow-sm transition"
+                title={
+                  isStaff
+                    ? 'فتح السبورة البيضاء التفاعلية'
+                    : 'استعراض سبورات الشرح المنشورة'
+                }
+              >
+                <PenTool className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">
+                  {isStaff ? 'السبورة البيضاء' : 'سبورات الشرح'}
+                </span>
+              </button>
+            )}
             <div className="hidden sm:flex items-center gap-2 bg-emerald-950/70 border border-gold-400/30 rounded-xl px-3 py-1.5 text-xs">
               {role === 'student' ? (
                 <User className="w-4 h-4 text-gold-400" />

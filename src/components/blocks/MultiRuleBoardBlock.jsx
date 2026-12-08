@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  getAyahWords,
+  getAyahRenderTokens,
   getAyahsInRange,
   getSurahByNumber,
   wordKey
 } from '../../utils/warshHelper';
-import { TAJWEED_RULES, getRuleByCategory } from '../../data/tajweedRules';
+import { getRuleByCategory } from '../../data/tajweedRules';
+import { useTajweedTags } from '../../hooks/useTajweedTags';
 
 export default function MultiRuleBoardBlock({ block }) {
+  const { allTags, customTags } = useTajweedTags();
   const [activeRules, setActiveRules] = useState([]);
 
   const surah = useMemo(
@@ -27,15 +29,16 @@ export default function MultiRuleBoardBlock({ block }) {
     return map;
   }, [block.target_words]);
 
-  // عرض الأزرار الخاصة بالأحكام الموجودة في المقطع فقط
   const availableRuleIds = useMemo(() => {
     const ids = new Set(
-      (block.target_words || []).map((w) => getRuleByCategory(w.rule_id).id)
+      (block.target_words || []).map(
+        (w) => getRuleByCategory(w.rule_id, customTags).id
+      )
     );
     return ids.size > 0
-      ? TAJWEED_RULES.filter((r) => ids.has(r.id))
-      : TAJWEED_RULES;
-  }, [block.target_words]);
+      ? allTags.filter((r) => ids.has(r.id))
+      : allTags;
+  }, [block.target_words, allTags, customTags]);
 
   function toggleRule(ruleId) {
     setActiveRules((prev) =>
@@ -55,7 +58,7 @@ export default function MultiRuleBoardBlock({ block }) {
             {block.title || 'لوحة التلوين المتعدد للأحكام'}
           </h4>
           <p className="text-xs text-gray-600">
-            {surah.name} • اختر الأحكام من الأسفل لتلوين مواضعها في الآيات
+            سُورَةُ {surah.name} • اختر الأحكام من الأسفل لتلوين مواضعها في الآيات
           </p>
         </div>
 
@@ -74,44 +77,63 @@ export default function MultiRuleBoardBlock({ block }) {
         </button>
       </div>
 
-      <div className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 mushaf-text text-2xl sm:text-3xl leading-[2.6] text-gray-900">
+      <div
+        className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 font-mushaf mushaf-text text-2xl sm:text-3xl text-gray-900"
+        style={{ lineHeight: 2.4, wordSpacing: '0.25em' }}
+      >
         {ayahs.map((ayahObj) => {
-          const words = getAyahWords(ayahObj.text);
+          const tokens = getAyahRenderTokens(ayahObj.text);
           return (
             <span key={ayahObj.ayah}>
-              {words.map((word, wIdx) => {
-                const target = rulesMap[wordKey(ayahObj.ayah, wIdx)];
-                const rule = target ? getRuleByCategory(target.rule_id) : null;
+              {tokens.map(({ wordIndex, word, trailingAyahNumber }) => {
+                const target = word
+                  ? rulesMap[wordKey(ayahObj.ayah, wordIndex)]
+                  : null;
+                const rule = target
+                  ? getRuleByCategory(target.rule_id, customTags)
+                  : null;
                 const isHighlighted = rule && activeRules.includes(rule.id);
 
+                const wordNode = !word ? null : (
+                  <span
+                    style={
+                      isHighlighted
+                        ? {
+                            backgroundColor: rule.bgLight,
+                            borderBottom: `3px solid ${rule.color}`
+                          }
+                        : undefined
+                    }
+                    className="mushaf-word mx-1 transition-all"
+                  >
+                    {word}
+                  </span>
+                );
+
+                if (trailingAyahNumber) {
+                  return (
+                    <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                      <span className="inline-block whitespace-nowrap">
+                        {wordNode}
+                        <span className="inline-block ms-1 px-1 text-emerald-900 select-none">
+                          {trailingAyahNumber}
+                        </span>
+                      </span>{' '}
+                    </span>
+                  );
+                }
+
                 return (
-                  <span key={`${ayahObj.ayah}-${wIdx}`}>
-                    <span
-                      style={
-                        isHighlighted
-                          ? {
-                              backgroundColor: rule.bgLight,
-                              borderBottom: `3px solid ${rule.color}`
-                            }
-                          : undefined
-                      }
-                      title={isHighlighted ? rule.label : undefined}
-                      className="inline-block px-1 rounded-lg transition-all"
-                    >
-                      {word}
-                    </span>{' '}
+                  <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                    {wordNode}{' '}
                   </span>
                 );
               })}
-              <span className="inline-flex items-center justify-center w-6 h-6 mx-1 rounded-full border border-gold-500 text-xs font-sans font-extrabold text-emerald-950 bg-white align-middle">
-                {ayahObj.ayah}
-              </span>{' '}
             </span>
           );
         })}
       </div>
 
-      {/* أزرار الأحكام اللونية */}
       <div className="flex flex-wrap gap-2 pt-1">
         {availableRuleIds.map((rule) => {
           const active = activeRules.includes(rule.id);
@@ -122,7 +144,11 @@ export default function MultiRuleBoardBlock({ block }) {
               onClick={() => toggleRule(rule.id)}
               style={
                 active
-                  ? { backgroundColor: rule.color, color: '#FFFFFF', borderColor: rule.color }
+                  ? {
+                      backgroundColor: rule.color,
+                      color: '#FFFFFF',
+                      borderColor: rule.color
+                    }
                   : { borderColor: rule.color }
               }
               className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 ${

@@ -1,48 +1,52 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Radar, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BarChart3, Radar, RefreshCw, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getRuleByCategory } from '../data/tajweedRules';
+import { useTajweedTags } from '../hooks/useTajweedTags';
 import { getSurahByNumber } from '../utils/warshHelper';
 
 export default function TeacherAnalyticsPanel() {
+  const { customTags } = useTajweedTags();
   const [halqat, setHalqat] = useState([]);
   const [selectedHalqaId, setSelectedHalqaId] = useState('all');
   const [students, setStudents] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [progressRows, setProgressRows] = useState([]);
   const [correctionRows, setCorrectionRows] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadAnalytics = useCallback(async () => {
+    if (!supabase) return;
+    setRefreshing(true);
+    const [
+      { data: hRows },
+      { data: sRows },
+      { data: lRows },
+      { data: pRows },
+      { data: cRows }
+    ] = await Promise.all([
+      supabase.from('halqat').select('*').order('created_at', { ascending: true }),
+      supabase
+        .from('profiles')
+        .select('id, full_name, halqa_id')
+        .eq('role', 'student')
+        .order('full_name', { ascending: true }),
+      supabase.from('lessons').select('id, title').eq('is_published', true),
+      supabase.from('student_progress').select('*'),
+      supabase.from('student_corrections').select('*')
+    ]);
+
+    if (hRows) setHalqat(hRows);
+    if (sRows) setStudents(sRows);
+    if (lRows) setLessons(lRows);
+    if (pRows) setProgressRows(pRows);
+    if (cRows) setCorrectionRows(cRows);
+    setRefreshing(false);
+  }, []);
 
   useEffect(() => {
-    if (!supabase) return;
-
-    async function loadAnalytics() {
-      const [
-        { data: hRows },
-        { data: sRows },
-        { data: lRows },
-        { data: pRows },
-        { data: cRows }
-      ] = await Promise.all([
-        supabase.from('halqat').select('*').order('created_at', { ascending: true }),
-        supabase
-          .from('profiles')
-          .select('id, full_name, halqa_id')
-          .eq('role', 'student')
-          .order('full_name', { ascending: true }),
-        supabase.from('lessons').select('id, title').eq('is_published', true),
-        supabase.from('student_progress').select('*'),
-        supabase.from('student_corrections').select('*')
-      ]);
-
-      if (hRows) setHalqat(hRows);
-      if (sRows) setStudents(sRows);
-      if (lRows) setLessons(lRows);
-      if (pRows) setProgressRows(pRows);
-      if (cRows) setCorrectionRows(cRows);
-    }
-
     loadAnalytics();
-  }, []);
+  }, [loadAnalytics]);
 
   const filteredStudents = useMemo(() => {
     if (selectedHalqaId === 'all') return students;
@@ -70,7 +74,7 @@ export default function TeacherAnalyticsPanel() {
       .map(([category, count]) => ({
         category,
         count,
-        rule: getRuleByCategory(category)
+        rule: getRuleByCategory(category, customTags)
       }))
       .sort((a, b) => b.count - a.count);
 
@@ -85,7 +89,7 @@ export default function TeacherAnalyticsPanel() {
       .slice(0, 4);
 
     return { rulesRanked, maxCount, topSurahs };
-  }, [correctionRows, studentIdSet]);
+  }, [correctionRows, studentIdSet, customTags]);
 
   return (
     <div className="space-y-5">
@@ -110,6 +114,16 @@ export default function TeacherAnalyticsPanel() {
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={loadAnalytics}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>تحديث</span>
+          </button>
         </div>
       </div>
 

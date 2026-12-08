@@ -10,15 +10,25 @@ import {
   Users
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useTajweedTags } from '../hooks/useTajweedTags';
 import { supabase } from '../lib/supabase';
 import warshQuran from '../data/warsh_quran.json';
-import { TAJWEED_RULES, getRuleByCategory } from '../data/tajweedRules';
+import { getRuleByCategory } from '../data/tajweedRules';
 import WarshMushafViewer from './WarshMushafViewer';
 import SurahAudioPlayer from './SurahAudioPlayer';
 import MushafPdfModal from './MushafPdfModal';
+import TagManagerBar from './TagManagerBar';
 
 export default function TeacherLiveClassroom() {
   const { user } = useAuth();
+  const {
+    allTags,
+    customTags,
+    lessons: tagLessons,
+    addCustomTag,
+    deleteCustomTag,
+    getTagsForLesson
+  } = useTajweedTags();
 
   const [halqat, setHalqat] = useState([]);
   const [selectedHalqaId, setSelectedHalqaId] = useState('all');
@@ -35,12 +45,15 @@ export default function TeacherLiveClassroom() {
   // حالة التحديد الحي للكلمات
   const [selectedAyah, setSelectedAyah] = useState(null);
   const [selectedWordIndices, setSelectedWordIndices] = useState([]);
-  const [selectedRuleId, setSelectedRuleId] = useState(TAJWEED_RULES[0].id);
+  const [selectedRuleId, setSelectedRuleId] = useState('ghunnah');
+  const [lessonTagFilter, setLessonTagFilter] = useState('');
+  const [correctionFilter, setCorrectionFilter] = useState('all'); // 'all' | 'active' | 'resolved'
   const [teacherNote, setTeacherNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
   const [focusedAyah, setFocusedAyah] = useState(null);
+  const [playingAyah, setPlayingAyah] = useState(null);
   const [isPdfOpen, setIsPdfOpen] = useState(false);
 
   const currentSurah = useMemo(
@@ -79,6 +92,28 @@ export default function TeacherLiveClassroom() {
     if (selectedHalqaId === 'all') return students;
     return students.filter((s) => s.halqa_id === selectedHalqaId);
   }, [students, selectedHalqaId]);
+
+  useEffect(() => {
+    if (filteredStudents.length === 0) {
+      setActiveStudentId('');
+      return;
+    }
+    const stillVisible = filteredStudents.some((s) => s.id === activeStudentId);
+    if (!stillVisible) {
+      setActiveStudentId(filteredStudents[0].id);
+    }
+  }, [filteredStudents, activeStudentId]);
+
+  const activeTags = useMemo(
+    () => getTagsForLesson(lessonTagFilter),
+    [getTagsForLesson, lessonTagFilter]
+  );
+
+  const visibleCorrections = useMemo(() => {
+    if (correctionFilter === 'active') return corrections.filter((c) => !c.is_resolved);
+    if (correctionFilter === 'resolved') return corrections.filter((c) => c.is_resolved);
+    return corrections;
+  }, [corrections, correctionFilter]);
 
   const activeStudent = useMemo(
     () => students.find((s) => s.id === activeStudentId) || null,
@@ -173,7 +208,7 @@ export default function TeacherLiveClassroom() {
 
     setSaving(true);
     setStatusMsg('');
-    const rule = getRuleByCategory(selectedRuleId);
+    const rule = getRuleByCategory(selectedRuleId, customTags);
 
     const { data, error } = await supabase
       .from('student_corrections')
@@ -300,7 +335,12 @@ export default function TeacherLiveClassroom() {
       </div>
 
       {/* مشغل التلاوة الصوتية للسورة الحالية */}
-      <SurahAudioPlayer surahNumber={surahNumber} surahName={currentSurah.name} />
+      <SurahAudioPlayer
+        surahNumber={surahNumber}
+        surahName={currentSurah.name}
+        activeAyah={playingAyah}
+        onClearActiveAyah={() => setPlayingAyah(null)}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* القائمة الجانبية: اختيار الطالب القارئ + سجل ملاحظات الطالب */}
@@ -379,18 +419,39 @@ export default function TeacherLiveClassroom() {
                 سجل تنبيهات: {activeStudent?.full_name || '—'}
               </h3>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream-100 text-emerald-900">
-                {corrections.length}
+                {visibleCorrections.length}
               </span>
             </div>
 
-            {corrections.length === 0 ? (
+            <div className="flex items-center gap-1 bg-cream-100 p-1 rounded-xl text-[11px] font-bold">
+              {[
+                { id: 'all', label: 'الكل' },
+                { id: 'active', label: 'تحتاج مراجعة' },
+                { id: 'resolved', label: 'تم إتقانها ✓' }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setCorrectionFilter(t.id)}
+                  className={`flex-1 py-1 rounded-lg transition ${
+                    correctionFilter === t.id
+                      ? 'bg-emerald-800 text-white'
+                      : 'text-gray-600 hover:text-emerald-950'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {visibleCorrections.length === 0 ? (
               <p className="text-xs text-gray-500 bg-cream-50 p-3 rounded-xl">
-                لم تُسجل تنبيهات لهذا الطالب بعد. انقر على أي كلمة في المصحف لتحديدها.
+                لا توجد تنبيهات في هذا القسم حالياً.
               </p>
             ) : (
               <div className="max-h-80 overflow-y-auto space-y-2">
-                {corrections.map((c) => {
-                  const rule = getRuleByCategory(c.rule_category);
+                {visibleCorrections.map((c) => {
+                  const rule = getRuleByCategory(c.rule_category, customTags);
                   const surahObj = warshQuran.surahs.find(
                     (s) => s.number === Number(c.surah_number)
                   );
@@ -477,26 +538,16 @@ export default function TeacherLiveClassroom() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {TAJWEED_RULES.map((rule) => (
-                <button
-                  key={rule.id}
-                  type="button"
-                  onClick={() => setSelectedRuleId(rule.id)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
-                    selectedRuleId === rule.id
-                      ? 'ring-2 ring-emerald-900 bg-cream-100 text-emerald-950 border-emerald-900'
-                      : 'bg-white text-gray-700 border-cream-300 hover:bg-cream-50'
-                  }`}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: rule.color }}
-                  />
-                  <span>{rule.label}</span>
-                </button>
-              ))}
-            </div>
+            <TagManagerBar
+              tags={activeTags}
+              lessons={tagLessons}
+              selectedRuleId={selectedRuleId}
+              onSelectRule={setSelectedRuleId}
+              activeLessonFilter={lessonTagFilter}
+              onChangeLessonFilter={setLessonTagFilter}
+              onAddTag={addCustomTag}
+              onDeleteTag={deleteCustomTag}
+            />
 
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -537,6 +588,11 @@ export default function TeacherLiveClassroom() {
             selectedWordIndices={selectedWordIndices}
             onToggleWord={handleToggleWord}
             focusedAyah={focusedAyah}
+            playingAyah={playingAyah}
+            customTags={customTags}
+            onPlayAyah={(sNum, aNum) =>
+              setPlayingAyah({ surahNumber: sNum, ayahNumber: aNum, triggerId: Date.now() })
+            }
           />
         </div>
       </div>

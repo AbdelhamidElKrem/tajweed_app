@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'KFGQPC Warsh';
+  src: url('/fonts/KFGQPC-Warsh-v10.woff2') format('woff2'),
+       url('/fonts/KFGQPC-Warsh-v10.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html {
     direction: rtl;
@@ -14,8 +23,47 @@
   }
 }
 
-.mushaf-text {
-  font-family: 'Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', serif;
-  line-height: 2.5;
+.font-mushaf {
+  font-family: 'KFGQPC Warsh', 'Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', 'Tajawal', serif;
   text-rendering: optimizeLegibility;
+}
+
+.mushaf-text {
+  font-family: 'KFGQPC Warsh', 'Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', 'Tajawal', serif;
+  line-height: 2.4;
+  word-spacing: 0.25em;
+  text-rendering: optimizeLegibility;
+}
+
+.mushaf-word {
+  display: inline;
+  padding-inline: 2px;
+  margin: 0;
+  border-radius: 0.2rem;
+}
+
+.mushaf-page-frame {
+  background: #FFFFFF;
+  border: 2px solid #065F46;
+  box-shadow: 0 10px 30px -5px rgba(6, 95, 70, 0.08), inset 0 0 20px rgba(212, 175, 55, 0.08);
+}
+
+.mushaf-page-body {
+  font-family: 'KFGQPC Warsh', 'Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', serif;
+  text-align: justify;
+  direction: rtl;
+  line-height: 2.5;
+  word-spacing: 0.18em;
+  overflow-wrap: break-word;
+  font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+}
+
+.mushaf-page-body-center {
+  font-family: 'KFGQPC Warsh', 'Scheherazade New', 'Amiri Quran', 'Noto Naskh Arabic', serif;
+  text-align: center;
+  direction: rtl;
+  line-height: 2.5;
+  word-spacing: 0.18em;
+  overflow-wrap: break-word;
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
 }

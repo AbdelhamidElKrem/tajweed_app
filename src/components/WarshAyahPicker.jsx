@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { BookOpen, CheckSquare } from 'lucide-react';
 import {
   getAllSurahs,
-  getAyahWords,
+  getAyahRenderTokens,
   getAyahsInRange,
   getSurahByNumber
 } from '../utils/warshHelper';
@@ -136,49 +136,66 @@ export default function WarshAyahPicker({
       {/* المعاينة الحية والتعيين بالنقر */}
       <div className="space-y-1.5">
         <div className="text-[11px] font-bold text-gold-600">{helperText}</div>
-        <div className="bg-white border border-cream-300 rounded-xl p-4 max-h-56 overflow-y-auto mushaf-text text-xl sm:text-2xl leading-[2.5] text-gray-900">
+        <div
+          className="bg-white border border-cream-300 rounded-xl p-4 max-h-56 overflow-y-auto font-mushaf mushaf-text text-xl sm:text-2xl text-gray-900"
+          style={{ lineHeight: 2.4, wordSpacing: '0.25em' }}
+        >
           {ayahs.map((ayahObj) => {
-            const words = getAyahWords(ayahObj.text);
+            const tokens = getAyahRenderTokens(ayahObj.text);
             return (
               <span key={ayahObj.ayah}>
-                {words.map((word, wIdx) => {
-                  const selected = isWordSelected
-                    ? isWordSelected(ayahObj.ayah, wIdx)
+                {tokens.map(({ wordIndex, word, trailingAyahNumber }) => {
+                  const selected = word && isWordSelected
+                    ? isWordSelected(ayahObj.ayah, wordIndex)
                     : false;
-                  const badgeColor = getWordBadgeColor
-                    ? getWordBadgeColor(ayahObj.ayah, wIdx)
+                  const badgeColor = word && getWordBadgeColor
+                    ? getWordBadgeColor(ayahObj.ayah, wordIndex)
                     : null;
 
-                  return (
-                    <span key={`${ayahObj.ayah}-${wIdx}`}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onWordClick && onWordClick(ayahObj.ayah, wIdx, word)
-                        }
-                        style={
-                          badgeColor
+                  const wordNode = !word ? null : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onWordClick && onWordClick(ayahObj.ayah, wordIndex, word)
+                      }
+                      style={
+                        badgeColor
+                          ? {
+                              backgroundColor: `${badgeColor}22`,
+                              borderBottom: `3px solid ${badgeColor}`
+                            }
+                          : selected
                             ? {
-                                backgroundColor: `${badgeColor}22`,
-                                borderBottom: `3px solid ${badgeColor}`
+                                backgroundColor: 'rgba(6, 95, 70, 0.16)',
+                                outline: '2px solid #065F46'
                               }
-                            : selected
-                              ? {
-                                  backgroundColor: 'rgba(6, 95, 70, 0.16)',
-                                  outline: '2px solid #065F46'
-                                }
-                              : undefined
-                        }
-                        className="inline-block px-1.5 py-0.5 rounded-lg hover:bg-gold-400/20 transition cursor-pointer"
-                      >
-                        {word}
-                      </button>{' '}
+                            : undefined
+                      }
+                      className="mushaf-word mx-1 hover:bg-gold-400/20 transition cursor-pointer"
+                    >
+                      {word}
+                    </button>
+                  );
+
+                  if (trailingAyahNumber) {
+                    return (
+                      <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                        <span className="inline-block whitespace-nowrap">
+                          {wordNode}
+                          <span className="inline-block ms-1 px-1 text-emerald-900 select-none">
+                            {trailingAyahNumber}
+                          </span>
+                        </span>{' '}
+                      </span>
+                    );
+                  }
+
+                  return (
+                    <span key={`${ayahObj.ayah}-${wordIndex}`}>
+                      {wordNode}{' '}
                     </span>
                   );
                 })}
-                <span className="inline-flex items-center justify-center w-6 h-6 mx-1 rounded-full border border-gold-500 text-[11px] font-sans font-extrabold text-emerald-950 bg-cream-100 align-middle">
-                  {ayahObj.ayah}
-                </span>{' '}
               </span>
             );
           })}

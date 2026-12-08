@@ -2,6 +2,23 @@ import { useState } from 'react';
 import { AlertTriangle, BookOpenCheck, Lock, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
+function translateAuthError(msg) {
+  const m = String(msg || '').toLowerCase();
+  if (m.includes('email not confirmed')) {
+    return 'البريد الإلكتروني غير مؤكَّد بعد — راجع بريدك أو فعّل الحساب من لوحة Supabase.';
+  }
+  if (m.includes('invalid login credentials')) {
+    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  }
+  if (m.includes('user already registered')) {
+    return 'هذا البريد الإلكتروني مسجل مسبقاً. يمكنك تسجيل الدخول مباشرة.';
+  }
+  if (m.includes('password should be at least')) {
+    return 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.';
+  }
+  return msg || 'حدث خطأ أثناء المصادقة.';
+}
+
 export default function AuthPage() {
   const { signIn, signUp, isSupabaseConfigured } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
@@ -27,7 +44,7 @@ export default function AuthPage() {
         setMode('login');
       }
     } catch (err) {
-      setError(err.message || 'حدث خطأ أثناء المصادقة');
+      setError(translateAuthError(err.message));
     } finally {
       setSubmitting(false);
     }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Eye, RotateCcw } from 'lucide-react';
 import {
-  getAyahWords,
+  getAyahRenderTokens,
   getAyahsInRange,
   getSurahByNumber,
   wordKey
@@ -92,37 +92,54 @@ export default function SurahDiscoveryLabBlock({ block }) {
         </div>
       </div>
 
-      <div className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 mushaf-text text-2xl sm:text-3xl leading-[2.6] text-gray-900">
+      <div
+        className="bg-cream-50/70 border border-cream-300 rounded-2xl p-5 font-mushaf mushaf-text text-2xl sm:text-3xl text-gray-900"
+        style={{ lineHeight: 2.4, wordSpacing: '0.25em' }}
+      >
         {ayahs.map((ayahObj) => {
-          const words = getAyahWords(ayahObj.text);
+          const tokens = getAyahRenderTokens(ayahObj.text);
           return (
             <span key={ayahObj.ayah}>
-              {words.map((word, wIdx) => {
-                const key = wordKey(ayahObj.ayah, wIdx);
-                const isFound = foundKeys.includes(key);
-                const isWrong = wrongKey === key;
+              {tokens.map(({ wordIndex, word, trailingAyahNumber }) => {
+                const key = wordKey(ayahObj.ayah, wordIndex);
+                const isFound = word ? foundKeys.includes(key) : false;
+                const isWrong = word ? wrongKey === key : false;
+
+                const wordNode = !word ? null : (
+                  <button
+                    type="button"
+                    onClick={() => handleWordClick(ayahObj.ayah, wordIndex)}
+                    className={`mushaf-word mx-1 transition cursor-pointer ${
+                      isFound
+                        ? 'bg-emerald-800 text-gold-300 font-bold shadow-sm'
+                        : isWrong
+                          ? 'bg-rose-100 text-rose-800 ring-1 ring-rose-400'
+                          : 'hover:bg-cream-200/80'
+                    }`}
+                  >
+                    {word}
+                  </button>
+                );
+
+                if (trailingAyahNumber) {
+                  return (
+                    <span key={key}>
+                      <span className="inline-block whitespace-nowrap">
+                        {wordNode}
+                        <span className="inline-block ms-1 px-1 text-emerald-900 select-none">
+                          {trailingAyahNumber}
+                        </span>
+                      </span>{' '}
+                    </span>
+                  );
+                }
 
                 return (
                   <span key={key}>
-                    <button
-                      type="button"
-                      onClick={() => handleWordClick(ayahObj.ayah, wIdx)}
-                      className={`inline-block px-1.5 py-0.5 rounded-xl transition cursor-pointer ${
-                        isFound
-                          ? 'bg-emerald-800 text-gold-300 font-bold shadow-sm'
-                          : isWrong
-                            ? 'bg-rose-100 text-rose-800 ring-1 ring-rose-400'
-                            : 'hover:bg-cream-200/80'
-                      }`}
-                    >
-                      {word}
-                    </button>{' '}
+                    {wordNode}{' '}
                   </span>
                 );
               })}
-              <span className="inline-flex items-center justify-center w-6 h-6 mx-1 rounded-full border border-gold-500 text-xs font-sans font-extrabold text-emerald-950 bg-white align-middle">
-                {ayahObj.ayah}
-              </span>{' '}
             </span>
           );
         })}

@@ -4,6 +4,8 @@ import StoppingSimulatorBlock from './StoppingSimulatorBlock';
 import SurahDiscoveryLabBlock from './SurahDiscoveryLabBlock';
 import MultiRuleBoardBlock from './MultiRuleBoardBlock';
 import InteractiveQuizBlock from './InteractiveQuizBlock';
+import TheoryExplanationBlock from './TheoryExplanationBlock';
+import VideoLessonBlock from './VideoLessonBlock';
 
 const BLOCK_COMPONENTS = {
   reveal_cards: RevealCardsBlock,
@@ -11,7 +13,9 @@ const BLOCK_COMPONENTS = {
   stopping_simulator: StoppingSimulatorBlock,
   surah_discovery_lab: SurahDiscoveryLabBlock,
   multi_rule_board: MultiRuleBoardBlock,
-  interactive_quiz: InteractiveQuizBlock
+  interactive_quiz: InteractiveQuizBlock,
+  theory_explanation: TheoryExplanationBlock,
+  video_lesson: VideoLessonBlock
 };
 
 export default function LessonBlockRenderer({ block, onQuizScore }) {
@@ -26,6 +30,7 @@ export default function LessonBlockRenderer({ block, onQuizScore }) {
 
   return (
     <Component
+      key={block?.id}
       block={block}
       onScoreChange={
         block.type === 'interactive_quiz' ? onQuizScore : undefined

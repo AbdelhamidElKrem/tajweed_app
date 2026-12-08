@@ -130,8 +130,8 @@ export function buildStarterLessons() {
               explanation: 'كل تاء مربوطة متحركة في الوصل تُبدل عند الوقف هاءً ساكنة.'
             },
             {
-              ayah: 4,
-              word_index: findWordIndexInAyah(101, 4, 'المبثوث'),
+              ayah: 3,
+              word_index: findWordIndexInAyah(101, 3, 'المبثوث'),
               wasl_form: 'الْمَبْثُوثِ',
               waqf_form: 'الْمَبْثُوثْ',
               rule_label: 'الوقف على المتحرك بالسكون',
@@ -290,6 +290,40 @@ export function buildStarterLessons() {
       order_index: 7,
       is_published: true,
       blocks: [
+        {
+          id: 'b7-annotated',
+          type: 'annotated_verses',
+          title: 'شواهد أحكام التنوين في سورة البينة',
+          surah_number: 98,
+          from_ayah: 1,
+          to_ayah: 3,
+          target_words: [
+            {
+              ayah: 2,
+              word_index: findWordIndexInAyah(98, 2, 'رسول'),
+              badge: 'إدغام بغنة',
+              color: '#065F46',
+              title: 'رَسُولٞ مِّنَ اَ۬للَّهِ',
+              explanation: 'رَسُولٌ مِّنَ اللَّهِ: إدغام التنوين في الميم بغنة كاملة بمقدار حركتين، وتفخيم الراء لأنها مفتوحة.'
+            },
+            {
+              ayah: 2,
+              word_index: findWordIndexInAyah(98, 2, 'صحفا'),
+              badge: 'إدغام بغنة',
+              color: '#0D9488',
+              title: 'صُحُفاٗ مُّطَهَّرَةٗ',
+              explanation: 'صُحُفاً مُّطَهَّرَةً: إدغام التنوين في الميم بغنة كاملة بمقدار حركتين، وتفخيم الراء المفتوحة في «مُطَهَّرَةً».'
+            },
+            {
+              ayah: 3,
+              word_index: findWordIndexInAyah(98, 3, 'كتب'),
+              badge: 'إخفاء حقيقي',
+              color: '#D97706',
+              title: 'كُتُبٞ قَيِّمَةٞ',
+              explanation: 'كُتُبٌ قَيِّمَةٌ: إخفاء حقيقي للتنوين عند القاف مع تفخيم الغنة بمقدار حركتين.'
+            }
+          ]
+        },
         {
           id: 'b7-board',
           type: 'multi_rule_board',

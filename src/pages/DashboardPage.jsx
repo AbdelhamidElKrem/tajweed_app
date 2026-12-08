@@ -1,17 +1,27 @@
 import { useState } from 'react';
-import { BarChart3, BookOpen, Highlighter, Layers } from 'lucide-react';
+import { BarChart3, BookOpen, Highlighter, Layers, PenTool } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import TeacherLiveClassroom from '../components/TeacherLiveClassroom';
 import StudentCorrectionsView from '../components/StudentCorrectionsView';
 import LessonBuilder from '../components/LessonBuilder';
 import StudentLessonsView from '../components/StudentLessonsView';
 import TeacherAnalyticsPanel from '../components/TeacherAnalyticsPanel';
+import StudentWhiteboardsView from '../components/StudentWhiteboardsView';
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  isMushafOpen = false,
+  onOpenMushaf,
+  activeStudentId = '',
+  onSelectActiveStudent,
+  studentTab: controlledStudentTab,
+  onChangeStudentTab
+}) {
   const { profile, isStaff } = useAuth();
 
   const [teacherTab, setTeacherTab] = useState('live'); // 'live' | 'builder' | 'analytics'
-  const [studentTab, setStudentTab] = useState('lessons'); // 'lessons' | 'corrections'
+  const [internalStudentTab, setInternalStudentTab] = useState('lessons'); // 'lessons' | 'corrections' | 'whiteboards'
+  const studentTab = controlledStudentTab ?? internalStudentTab;
+  const setStudentTab = onChangeStudentTab || setInternalStudentTab;
 
   const teacherTabs = [
     { id: 'live', label: 'الحصة الحية والتصحيح', icon: Highlighter },
@@ -21,7 +31,8 @@ export default function DashboardPage() {
 
   const studentTabs = [
     { id: 'lessons', label: 'المسار التعليمي والدروس', icon: Layers },
-    { id: 'corrections', label: 'تصحيح التلاوة (مصحفي)', icon: BookOpen }
+    { id: 'corrections', label: 'تصحيح التلاوة (مصحفي)', icon: BookOpen },
+    { id: 'whiteboards', label: 'سبورات الشرح', icon: PenTool }
   ];
 
   const activeTabs = isStaff ? teacherTabs : studentTabs;
@@ -71,13 +82,21 @@ export default function DashboardPage() {
       {isStaff ? (
         <>
           {teacherTab === 'live' && <TeacherLiveClassroom />}
-          {teacherTab === 'builder' && <LessonBuilder />}
+          {teacherTab === 'builder' && (
+            <LessonBuilder
+              isMushafOpen={isMushafOpen}
+              onOpenMushaf={onOpenMushaf}
+              activeStudentId={activeStudentId}
+              onSelectActiveStudent={onSelectActiveStudent}
+            />
+          )}
           {teacherTab === 'analytics' && <TeacherAnalyticsPanel />}
         </>
       ) : (
         <>
           {studentTab === 'lessons' && <StudentLessonsView />}
           {studentTab === 'corrections' && <StudentCorrectionsView />}
+          {studentTab === 'whiteboards' && <StudentWhiteboardsView />}
         </>
       )}
     </main>
