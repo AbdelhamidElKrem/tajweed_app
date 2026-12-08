@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Copy,
   Eye,
   EyeOff,
   Globe,
@@ -36,6 +37,7 @@ import {
 } from '../utils/lessonTextGuard';
 
 const BLOCK_TYPES = [
+  { type: 'opening_hadith', label: 'وقفة البداية / حديث نبوي (5 دقائق)' },
   { type: 'section_header', label: 'بداية فقرة درس جديدة' },
   { type: 'structured_principles', label: 'المبادئ والتعريفات والتقسيمات' },
   { type: 'imam_biography', label: 'تراجم الأئمة والسند' },
@@ -276,6 +278,15 @@ function createEmptyBlock(type) {
         correct_index: 0,
         explanation: ''
       };
+    case 'opening_hadith':
+      return {
+        id,
+        type,
+        title: 'وقفة البداية مع القرآن',
+        hadith_text: '',
+        narrator_source: '',
+        takeaways: ['', '']
+      };
     default:
       return { id, type };
   }
@@ -288,7 +299,8 @@ export default function LessonBuilder({
   onSelectActiveStudent,
   isScreenShareMode = false
 }) {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const isAdmin = role === 'admin';
   const { allTags, customTags, addCustomTag, deleteCustomTag, reloadTags } =
     useTajweedTags();
   const { halqat } = useClassroomRoster(true);
@@ -297,6 +309,8 @@ export default function LessonBuilder({
   const [supportsTracks, setSupportsTracks] = useState(true);
   const [selectedTrackFilter, setSelectedTrackFilter] = useState('all');
   const [trackingHalqaId, setTrackingHalqaId] = useState('');
+  const [teachersList, setTeachersList] = useState([]);
+  const [cloneTeacherId, setCloneTeacherId] = useState('');
 
   const [lessons, setLessons] = useState([]);
   const [selectedLessonId, setSelectedLessonId] = useState(null);
@@ -365,7 +379,17 @@ export default function LessonBuilder({
   useEffect(() => {
     loadTracks();
     loadLessons();
-  }, []);
+    if (supabase && isAdmin) {
+      supabase
+        .from('profiles')
+        .select('id, full_name, role')
+        .eq('role', 'teacher')
+        .order('full_name', { ascending: true })
+        .then(({ data }) => {
+          if (data) setTeachersList(data);
+        });
+    }
+  }, [isAdmin]);
 
   function selectLesson(lesson) {
     setSelectedLessonId(lesson.id);
@@ -574,6 +598,58 @@ export default function LessonBuilder({
     }
   }
 
+  async function handleCloneLesson(targetTeacherId = '') {
+    if (!supabase || !user || !draft) return;
+    setSaving(true);
+    setMessage('');
+
+    const targetOwner = targetTeacherId || user.id;
+    const targetTeacherObj = teachersList.find((t) => t.id === targetTeacherId);
+
+    const payload = {
+      title: targetTeacherObj
+        ? `${draft.title} (نسخة أ. ${targetTeacherObj.full_name})`
+        : `${draft.title} (نسخة)`,
+      description: draft.description || '',
+      order_index: Number(draft.order_index) || lessons.length + 1,
+      blocks: structuredClone(draft.blocks || []),
+      is_published: false,
+      created_by: targetOwner
+    };
+
+    if (supportsTracks) {
+      payload.track_id = draft.track_id || null;
+      payload.visibility = draft.visibility || 'halqa_only';
+      payload.target_halqa_ids = Array.isArray(draft.target_halqa_ids)
+        ? draft.target_halqa_ids
+        : [];
+    }
+
+    const { data, error } = await supabase
+      .from('lessons')
+      .insert(payload)
+      .select()
+      .single();
+
+    setSaving(false);
+    if (error) {
+      setMessage(`تعذر استنساخ الدرس: ${error.message}`);
+      return;
+    }
+
+    if (data) {
+      setLessons((prev) =>
+        [...prev, data].sort((a, b) => a.order_index - b.order_index)
+      );
+      selectLesson(data);
+      setMessage(
+        targetTeacherObj
+          ? `تم استنساخ نسخة مستقلة للأستاذ «${targetTeacherObj.full_name}» دون المساس بالأصل.`
+          : 'تم استنساخ نسخة مستقلة من الدرس للتعديل الحر دون المساس بالأصل.'
+      );
+    }
+  }
+
   async function handleDeleteLesson(id) {
     if (!supabase) return;
     const { error } = await supabase.from('lessons').delete().eq('id', id);
@@ -716,7 +792,7 @@ export default function LessonBuilder({
               <LessonBlockRenderer
                 key={blk.id}
                 block={blk}
-                isPresentation={false}
+                isPresentation={blk.type === 'opening_hadith'}
                 isSectionCompleted={
                   blk.type === 'section_header' &&
                   completedSectionIds.includes(blk.id)
@@ -1198,15 +1274,44 @@ export default function LessonBuilder({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleSaveDraft}
-                    disabled={saving}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow transition disabled:opacity-50"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isAdmin && teachersList.length > 0 && (
+                      <select
+                        value={cloneTeacherId}
+                        onChange={(e) => setCloneTeacherId(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-xl border border-cream-300 bg-cream-50 text-xs font-bold text-emerald-950"
+                        title="اختيار الأستاذ لنسخ الدرس له"
+                      >
+                        <option value="">نسخ لحسابي الشخصي</option>
+                        {teachersList.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            نسخ للأستاذ: {t.full_name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleCloneLesson(cloneTeacherId)}
+                      disabled={saving}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-emerald-950 border border-cream-300 text-xs font-bold transition disabled:opacity-50"
+                      title="استنساخ الدرس دون المساس بالنسخة الأصلية"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>استنساخ الدرس</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveDraft}
+                      disabled={saving}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow transition disabled:opacity-50"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>{saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="pt-3 border-t border-cream-200 space-y-2">

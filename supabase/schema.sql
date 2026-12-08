@@ -911,3 +911,133 @@ CREATE POLICY "platform_settings_manage_staff"
     TO authenticated
     USING (public.is_teacher_or_admin())
     WITH CHECK (public.is_teacher_or_admin());
+
+-- ============================================================================
+-- 13. إعدادات إيقاع الفوج الاختيارية، مواعيد التذكير، وركن «آية استوقفتني»
+-- ============================================================================
+
+-- 13.1 أعمدة اختيارية على جدول halqat (دون تكرار meet_url أو schedule_text أو is_session_live أو next_homework)
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS settings jsonb NOT NULL DEFAULT '{"enable_tadabbur_corner": false, "session_duration_minutes": 60, "opening_minutes": 5, "closing_minutes": 5}'::jsonb;
+
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS schedule_day text NOT NULL DEFAULT '';
+
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS schedule_time text NOT NULL DEFAULT '';
+
+-- 13.2 جدول ركن التدبر والمشاركة الصفية «آية استوقفتني» (student_tadabbur)
+CREATE TABLE IF NOT EXISTS public.student_tadabbur (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    halqa_id uuid NOT NULL REFERENCES public.halqat(id) ON DELETE CASCADE,
+    student_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    surah_number int NOT NULL CHECK (surah_number >= 1 AND surah_number <= 114),
+    ayah_number int NOT NULL CHECK (ayah_number >= 1),
+    ayah_text text NOT NULL,
+    reflection_text text NOT NULL DEFAULT '',
+    is_shared_with_halqa boolean NOT NULL DEFAULT true,
+    is_presented boolean NOT NULL DEFAULT false,
+    presented_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_tadabbur_halqa_active
+    ON public.student_tadabbur(halqa_id, is_presented, created_at DESC);
+
+ALTER TABLE public.student_tadabbur ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "student_tadabbur_select_halqa_or_teacher" ON public.student_tadabbur;
+CREATE POLICY "student_tadabbur_select_halqa_or_teacher"
+    ON public.student_tadabbur FOR SELECT
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR (
+            is_shared_with_halqa = true
+            AND halqa_id = (
+                SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+            )
+        )
+        OR public.current_user_role() = 'admin'
+        OR (
+            public.is_teacher_or_admin()
+            AND EXISTS (
+                SELECT 1 FROM public.halqat h
+                WHERE h.id = student_tadabbur.halqa_id
+                  AND (h.teacher_id = auth.uid() OR h.teacher_id IS NULL)
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "student_tadabbur_insert_own_or_teacher" ON public.student_tadabbur;
+CREATE POLICY "student_tadabbur_insert_own_or_teacher"
+    ON public.student_tadabbur FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        (
+            student_id = auth.uid()
+            AND halqa_id = (
+                SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+            )
+        )
+        OR public.current_user_role() = 'admin'
+        OR (
+            public.is_teacher_or_admin()
+            AND EXISTS (
+                SELECT 1 FROM public.halqat h
+                WHERE h.id = student_tadabbur.halqa_id
+                  AND (h.teacher_id = auth.uid() OR h.teacher_id IS NULL)
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "student_tadabbur_update_own_or_teacher" ON public.student_tadabbur;
+CREATE POLICY "student_tadabbur_update_own_or_teacher"
+    ON public.student_tadabbur FOR UPDATE
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.current_user_role() = 'admin'
+        OR (
+            public.is_teacher_or_admin()
+            AND EXISTS (
+                SELECT 1 FROM public.halqat h
+                WHERE h.id = student_tadabbur.halqa_id
+                  AND (h.teacher_id = auth.uid() OR h.teacher_id IS NULL)
+            )
+        )
+    )
+    WITH CHECK (
+        (
+            student_id = auth.uid()
+            AND halqa_id = (
+                SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+            )
+        )
+        OR public.current_user_role() = 'admin'
+        OR (
+            public.is_teacher_or_admin()
+            AND EXISTS (
+                SELECT 1 FROM public.halqat h
+                WHERE h.id = student_tadabbur.halqa_id
+                  AND (h.teacher_id = auth.uid() OR h.teacher_id IS NULL)
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "student_tadabbur_delete_own_or_teacher" ON public.student_tadabbur;
+CREATE POLICY "student_tadabbur_delete_own_or_teacher"
+    ON public.student_tadabbur FOR DELETE
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.current_user_role() = 'admin'
+        OR (
+            public.is_teacher_or_admin()
+            AND EXISTS (
+                SELECT 1 FROM public.halqat h
+                WHERE h.id = student_tadabbur.halqa_id
+                  AND (h.teacher_id = auth.uid() OR h.teacher_id IS NULL)
+            )
+        )
+    );

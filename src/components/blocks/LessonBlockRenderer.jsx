@@ -17,6 +17,7 @@ import ConceptTreeBlock from './ConceptTreeBlock';
 import MakhrajCardBlock from './MakhrajCardBlock';
 import TahriratMatrixBlock from './TahriratMatrixBlock';
 import QuickQuizBlock from './QuickQuizBlock';
+import OpeningHadithBlock from './OpeningHadithBlock';
 
 const BLOCK_COMPONENTS = {
   section_header: SectionHeaderBlock,
@@ -37,7 +38,8 @@ const BLOCK_COMPONENTS = {
   surah_discovery_lab: SurahDiscoveryLabBlock,
   multi_rule_board: MultiRuleBoardBlock,
   interactive_quiz: InteractiveQuizBlock,
-  quick_quiz: QuickQuizBlock
+  quick_quiz: QuickQuizBlock,
+  opening_hadith: OpeningHadithBlock
 };
 
 export default function LessonBlockRenderer({

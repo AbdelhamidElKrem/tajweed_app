@@ -908,5 +908,88 @@ export default function SpecializedBlockEditors({
     );
   }
 
+  if (block.type === 'opening_hadith') {
+    const takeaways = Array.isArray(block.takeaways) ? block.takeaways : [];
+    return (
+      <div className="space-y-3 text-xs">
+        <div>
+          <label className="block font-bold text-gray-700 mb-1">
+            نص الحديث النبوي أو الأثر (بتشكيل واضح)
+          </label>
+          <textarea
+            rows={3}
+            value={block.hadith_text || ''}
+            onChange={(e) =>
+              onChange({ ...block, hadith_text: e.target.value })
+            }
+            placeholder="مثال: خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ..."
+            className="w-full px-3 py-2 rounded-xl border border-gold-400/60 bg-cream-50 font-quran text-lg"
+          />
+        </div>
+
+        <div>
+          <label className="block font-bold text-gray-700 mb-1">
+            الراوي والمصدر (مثال: رواه البخاري عن عثمان بن عفان رضي الله عنه)
+          </label>
+          <input
+            type="text"
+            value={block.narrator_source || ''}
+            onChange={(e) =>
+              onChange({ ...block, narrator_source: e.target.value })
+            }
+            placeholder="المصدر والراوي..."
+            className="w-full px-3 py-2 rounded-xl border border-cream-300"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-emerald-950">
+              الفوائد التربوية ({takeaways.length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({ ...block, takeaways: [...takeaways, ''] })
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold border border-emerald-200"
+            >
+              <Plus className="w-3 h-3" />
+              <span>إضافة فائدة</span>
+            </button>
+          </div>
+
+          {takeaways.map((pt, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={pt}
+                onChange={(e) => {
+                  const next = [...takeaways];
+                  next[idx] = e.target.value;
+                  onChange({ ...block, takeaways: next });
+                }}
+                placeholder={`الفائدة التربوية ${idx + 1}`}
+                className="flex-1 px-3 py-1.5 rounded-lg border border-cream-300 bg-white"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    takeaways: takeaways.filter((_, i) => i !== idx)
+                  })
+                }
+                className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return null;
 }

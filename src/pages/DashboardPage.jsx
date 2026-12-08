@@ -9,6 +9,7 @@ import {
   UserCog
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useStudentHalqa } from '../hooks/useStudentHalqa';
 import TeacherLiveClassroom from '../components/TeacherLiveClassroom';
 import AttendancePanel from '../components/AttendancePanel';
 import StudentCorrectionsView from '../components/StudentCorrectionsView';
@@ -20,6 +21,7 @@ import UsersManagementPanel from '../components/UsersManagementPanel';
 import StudentWhiteboardsView from '../components/StudentWhiteboardsView';
 import TeacherHalqaMeetCard from '../components/TeacherHalqaMeetCard';
 import StudentMeetHubCard from '../components/StudentMeetHubCard';
+import AyahTadabburCorner from '../components/AyahTadabburCorner';
 import PendingActivationCard from '../components/PendingActivationCard';
 
 export default function DashboardPage({
@@ -31,9 +33,14 @@ export default function DashboardPage({
   onChangeStudentTab,
   teacherTab: controlledTeacherTab,
   onChangeTeacherTab,
-  isScreenShareMode = false
+  isScreenShareMode = false,
+  onOpenTadabbur,
+  onHalqaSettingsChange
 }) {
   const { profile, isStaff } = useAuth();
+  const { halqa: studentHalqa } = useStudentHalqa(
+    !isStaff ? profile?.halqa_id : null
+  );
 
   const [internalTeacherTab, setInternalTeacherTab] = useState('live');
   const teacherTab = controlledTeacherTab ?? internalTeacherTab;
@@ -124,7 +131,10 @@ export default function DashboardPage({
           </>
         ) : (
           <>
-            <TeacherHalqaMeetCard />
+            <TeacherHalqaMeetCard
+              onOpenTadabbur={onOpenTadabbur}
+              onHalqaSettingsChange={onHalqaSettingsChange}
+            />
             {teacherTab === 'live' && <TeacherLiveClassroom />}
             {teacherTab === 'attendance' && (
               <AttendancePanel initialTarget={attendanceTarget} />
@@ -152,7 +162,8 @@ export default function DashboardPage({
         <>
           {profile?.halqa_id ? (
             <>
-              <StudentMeetHubCard />
+              <StudentMeetHubCard halqa={studentHalqa} />
+              <AyahTadabburCorner halqa={studentHalqa} />
               <StudentAttendanceCard />
             </>
           ) : (

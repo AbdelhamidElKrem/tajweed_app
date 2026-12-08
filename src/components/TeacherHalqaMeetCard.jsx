@@ -3,11 +3,14 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Copy,
   ExternalLink,
+  MessageCircle,
   Radio,
   RefreshCw,
   Save,
   Settings2,
+  Sparkles,
   Users,
   Video
 } from 'lucide-react';
@@ -17,8 +20,16 @@ import {
   isHomeworkCompletedForCurrent,
   normalizeSafeHttpUrl
 } from '../utils/meetHelper';
+import {
+  buildHalqaWhatsappReminderText,
+  normalizeHalqaSettings,
+  WEEKLY_DAY_OPTIONS
+} from '../utils/pacingAndReminderHelper';
 
-export default function TeacherHalqaMeetCard() {
+export default function TeacherHalqaMeetCard({
+  onOpenTadabbur,
+  onHalqaSettingsChange
+}) {
   const {
     halqat,
     students,
@@ -28,10 +39,21 @@ export default function TeacherHalqaMeetCard() {
   } = useClassroomRoster(true);
 
   const [expanded, setExpanded] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
+  const [waCopied, setWaCopied] = useState(false);
+
   const [meetUrl, setMeetUrl] = useState('');
   const [scheduleText, setScheduleText] = useState('');
+  const [scheduleDay, setScheduleDay] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('');
   const [nextHomework, setNextHomework] = useState('');
+  const [enableTadabbur, setEnableTadabbur] = useState(false);
+  const [sessionDuration, setSessionDuration] = useState(60);
+  const [openingMinutes, setOpeningMinutes] = useState(5);
+  const [closingMinutes, setClosingMinutes] = useState(5);
+
   const [homeworkRows, setHomeworkRows] = useState([]);
+  const [pendingTadabburCount, setPendingTadabburCount] = useState(0);
   const [supportsMeetSchema, setSupportsMeetSchema] = useState(true);
   const [supportsHwTable, setSupportsHwTable] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,40 +71,59 @@ export default function TeacherHalqaMeetCard() {
 
   useEffect(() => {
     if (!selectedHalqa) return;
+    const norm = normalizeHalqaSettings(selectedHalqa.settings);
     setMeetUrl(selectedHalqa.meet_url || '');
     setScheduleText(selectedHalqa.schedule_text || '');
+    setScheduleDay(selectedHalqa.schedule_day || '');
+    setScheduleTime(selectedHalqa.schedule_time || '');
     setNextHomework(selectedHalqa.next_homework || '');
+    setEnableTadabbur(norm.enable_tadabbur_corner);
+    setSessionDuration(norm.session_duration_minutes);
+    setOpeningMinutes(norm.opening_minutes);
+    setClosingMinutes(norm.closing_minutes);
     setStatusMsg('');
-  }, [selectedHalqa]);
+    if (onHalqaSettingsChange) onHalqaSettingsChange(norm);
+  }, [selectedHalqa, onHalqaSettingsChange]);
 
-  const loadHomeworkChecks = useCallback(async () => {
+  const loadHalqaActivity = useCallback(async () => {
     if (!supabase || !selectedHalqaId || selectedHalqaId === 'all') {
       setHomeworkRows([]);
+      setPendingTadabburCount(0);
       return;
     }
 
-    const { data, error } = await supabase
-      .from('homework_checks')
-      .select('student_id, homework_snapshot, completed_at')
-      .eq('halqa_id', selectedHalqaId);
+    const [hwRes, tdRes] = await Promise.all([
+      supabase
+        .from('homework_checks')
+        .select('student_id, homework_snapshot, completed_at')
+        .eq('halqa_id', selectedHalqaId),
+      supabase
+        .from('student_tadabbur')
+        .select('id', { count: 'exact', head: true })
+        .eq('halqa_id', selectedHalqaId)
+        .eq('is_presented', false)
+    ]);
 
-    if (error) {
+    if (hwRes.error) {
       if (
-        error.code === '42P01' ||
-        error.message?.includes('homework_checks')
+        hwRes.error.code === '42P01' ||
+        hwRes.error.message?.includes('homework_checks')
       ) {
         setSupportsHwTable(false);
       }
-      return;
+    } else {
+      setSupportsHwTable(true);
+      setHomeworkRows(hwRes.data || []);
     }
 
-    setSupportsHwTable(true);
-    setHomeworkRows(data || []);
+    if (!tdRes.error && typeof tdRes.count === 'number') {
+      setPendingTadabburCount(tdRes.count);
+    }
   }, [selectedHalqaId]);
 
   useEffect(() => {
-    loadHomeworkChecks();
-  }, [loadHomeworkChecks]);
+    loadHalqaActivity();
+  }, [loadHalqaActivity]);
 
   const completedHomeworkCount = useMemo(() => {
     const activeHw = selectedHalqa?.next_homework || '';
@@ -105,17 +146,52 @@ export default function TeacherHalqaMeetCard() {
       return;
     }
 
+    const nextSettings = normalizeHalqaSettings({
+      enable_tadabbur_corner: enableTadabbur,
+      session_duration_minutes: sessionDuration,
+      opening_minutes: openingMinutes,
+      closing_minutes: closingMinutes
+    });
+
     setSaving(true);
     setStatusMsg('');
 
-    const { error } = await supabase
+    const fullPayload = {
+      meet_url: safeUrl,
+      schedule_text: scheduleText.trim(),
+      schedule_day: scheduleDay,
+      schedule_time: scheduleTime.trim(),
+      next_homework: nextHomework.trim(),
+      settings: nextSettings
+    };
+
+    let { error } = await supabase
       .from('halqat')
-      .update({
-        meet_url: safeUrl,
-        schedule_text: scheduleText.trim(),
-        next_homework: nextHomework.trim()
-      })
+      .update(fullPayload)
       .eq('id', selectedHalqa.id);
+
+    // تراجع لطيف إذا لم تُنفَّذ أعمدة القسم 13 (settings / schedule_day) في Supabase بعد
+    if (
+      error &&
+      (error.code === '42703' ||
+        error.message?.includes('settings') ||
+        error.message?.includes('schedule_day'))
+    ) {
+      const retry = await supabase
+        .from('halqat')
+        .update({
+          meet_url: safeUrl,
+          schedule_text: scheduleText.trim(),
+          next_homework: nextHomework.trim()
+        })
+        .eq('id', selectedHalqa.id);
+      error = retry.error;
+      if (!retry.error) {
+        setStatusMsg(
+          'تم حفظ الرابط والواجب؛ نفّذ كود SQL للقسم ١٣ لتفعيل حفظ إعدادات التوقيت وركن «آية استوقفتني».'
+        );
+      }
+    }
 
     setSaving(false);
 
@@ -137,9 +213,12 @@ export default function TeacherHalqaMeetCard() {
 
     setSupportsMeetSchema(true);
     setMeetUrl(safeUrl);
+    if (onHalqaSettingsChange) onHalqaSettingsChange(nextSettings);
     await reloadRoster();
-    await loadHomeworkChecks();
-    setStatusMsg('تم حفظ رابط Google Meet وموعد الحصة والواجب بنجاح.');
+    await loadHalqaActivity();
+    if (!statusMsg) {
+      setStatusMsg('تم حفظ إعدادات الفوج والموعد والطقوس التدبرية بنجاح.');
+    }
   }
 
   async function handleToggleLive() {
@@ -185,6 +264,25 @@ export default function TeacherHalqaMeetCard() {
 
   const isLive = Boolean(selectedHalqa?.is_session_live);
   const safeLiveUrl = normalizeSafeHttpUrl(selectedHalqa?.meet_url || '');
+  const waReminderText = buildHalqaWhatsappReminderText({
+    halqaName: selectedHalqa?.name || '',
+    scheduleText:
+      selectedHalqa?.schedule_text ||
+      `${WEEKLY_DAY_OPTIONS.find((d) => d.code === selectedHalqa?.schedule_day)?.label || ''} ${selectedHalqa?.schedule_time || ''}`.trim(),
+    meetUrl: safeLiveUrl,
+    nextHomework: selectedHalqa?.next_homework || '',
+    enableTadabbur: Boolean(selectedHalqa?.settings?.enable_tadabbur_corner)
+  });
+
+  async function handleCopyWaReminder() {
+    try {
+      await navigator.clipboard.writeText(waReminderText);
+      setWaCopied(true);
+      setTimeout(() => setWaCopied(false), 2000);
+    } catch {
+      // تجاهل إذا منع المتصفح الحافظة
+    }
+  }
 
   return (
     <section
@@ -209,7 +307,7 @@ export default function TeacherHalqaMeetCard() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs sm:text-sm font-extrabold">
-                غرفة Google Meet ومتابعة الواجب:
+                غرفة Google Meet ومتابعة الفوج:
               </span>
               <select
                 value={selectedHalqaId}
@@ -270,9 +368,42 @@ export default function TeacherHalqaMeetCard() {
               }`}
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>فتح رابط Meet</span>
+              <span>فتح Meet</span>
             </a>
           )}
+
+          {onOpenTadabbur && (
+            <button
+              type="button"
+              onClick={() => onOpenTadabbur(selectedHalqaId)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
+                isLive
+                  ? 'bg-gold-400 text-emerald-950 border-gold-300'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-gold-400/60'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>آية استوقفتني</span>
+              {pendingTadabburCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-emerald-800 text-white text-[10px]">
+                  {pendingTadabburCount}
+                </span>
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setWaOpen((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition ${
+              isLive
+                ? 'bg-white/10 hover:bg-white/20 text-white border-white/20'
+                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
+            }`}
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>تذكير واتساب للفوج 💬</span>
+          </button>
 
           <button
             type="button"
@@ -302,13 +433,13 @@ export default function TeacherHalqaMeetCard() {
             }`}
           >
             <Settings2 className="w-3.5 h-3.5" />
-            <span>{expanded ? 'إخفاء الإعدادات' : 'إعدادات الرابط والواجب'}</span>
+            <span>{expanded ? 'إخفاء الإعدادات' : 'إعدادات الفوج والمؤقت'}</span>
           </button>
 
           <button
             type="button"
-            onClick={loadHomeworkChecks}
-            title="تحديث عداد تحضير الطلاب"
+            onClick={loadHalqaActivity}
+            title="تحديث عداد التحضير ومشاركات التدبر"
             className={`p-2 rounded-xl border transition ${
               isLive
                 ? 'bg-white/10 hover:bg-white/20 text-white border-white/20'
@@ -322,7 +453,7 @@ export default function TeacherHalqaMeetCard() {
 
       {!supportsMeetSchema && (
         <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl px-3.5 py-2 text-xs font-bold">
-          أعمدة البث والواجب (`meet_url`, `schedule_text`, `is_session_live`, `next_homework`) أو جدول `homework_checks` غير مُنشأة في Supabase بعد؛ نفّذ كود SQL المرفق.
+          أعمدة البث والواجب غير مُنشأة في جدول halqat بعد؛ نفّذ كود SQL المرفق.
         </div>
       )}
 
@@ -333,14 +464,46 @@ export default function TeacherHalqaMeetCard() {
         </div>
       )}
 
+      {waOpen && (
+        <div className="bg-cream-50 text-emerald-950 border-2 border-emerald-700/30 rounded-2xl p-4 space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-extrabold text-emerald-950">
+              رسالة التذكير الجاهزة لمجموعة واتساب الفوج:
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyWaReminder}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 font-bold"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{waCopied ? 'تم النسخ ✓' : 'نسخ النص'}</span>
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(waReminderText)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>فتح في واتساب</span>
+              </a>
+            </div>
+          </div>
+          <pre className="whitespace-pre-wrap font-sans bg-white border border-cream-300 rounded-xl p-3 text-xs leading-relaxed text-gray-800">
+            {waReminderText}
+          </pre>
+        </div>
+      )}
+
       {expanded && (
         <form
           onSubmit={handleSaveMeetSettings}
-          className="pt-3 border-t border-black/10 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs bg-cream-50/95 text-emerald-950 p-3.5 rounded-2xl border border-cream-300"
+          className="pt-3 border-t border-black/10 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs bg-cream-50/95 text-emerald-950 p-4 rounded-2xl border border-cream-300"
         >
-          <div className="md:col-span-6">
+          <div className="md:col-span-5">
             <label className="block font-bold text-gray-700 mb-1">
-              رابط غرفة Google Meet الخاصة بالفوج
+              رابط غرفة Google Meet
             </label>
             <input
               type="text"
@@ -352,9 +515,54 @@ export default function TeacherHalqaMeetCard() {
             />
           </div>
 
+          <div className="md:col-span-3">
+            <label className="block font-bold text-gray-700 mb-1">
+              يوم الحصة الرئيسي (للتقويم)
+            </label>
+            <select
+              value={scheduleDay}
+              onChange={(e) => setScheduleDay(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white font-bold"
+            >
+              <option value="">حسب النص المكتوب</option>
+              {WEEKLY_DAY_OPTIONS.map((d) => (
+                <option key={d.code} value={d.code}>
+                  كل يوم {d.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block font-bold text-gray-700 mb-1">
+              الساعة
+            </label>
+            <input
+              type="time"
+              dir="ltr"
+              value={scheduleTime}
+              onChange={(e) => setScheduleTime(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white font-bold"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block font-bold text-gray-700 mb-1">
+              مدة الحصة (دقيقة)
+            </label>
+            <input
+              type="number"
+              min={15}
+              max={240}
+              value={sessionDuration}
+              onChange={(e) => setSessionDuration(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white font-bold"
+            />
+          </div>
+
           <div className="md:col-span-6">
             <label className="block font-bold text-gray-700 mb-1">
-              موعد الحصص المعتاد
+              نص موعد الحصص (يظهر للطلاب)
             </label>
             <input
               type="text"
@@ -362,6 +570,34 @@ export default function TeacherHalqaMeetCard() {
               onChange={(e) => setScheduleText(e.target.value)}
               placeholder="مثال: الإثنين والخميس — 20:00 بتوقيت المغرب"
               className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white focus:outline-none focus:border-emerald-800"
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="block font-bold text-gray-700 mb-1">
+              وقفة البداية (دقائق)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={openingMinutes}
+              onChange={(e) => setOpeningMinutes(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white font-bold"
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="block font-bold text-gray-700 mb-1">
+              وقت آية استوقفتني (دقائق)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={closingMinutes}
+              onChange={(e) => setClosingMinutes(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white font-bold"
             />
           </div>
 
@@ -386,8 +622,22 @@ export default function TeacherHalqaMeetCard() {
               className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold shadow transition disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              <span>{saving ? 'جارٍ الحفظ...' : 'حفظ بيانات الفوج'}</span>
+              <span>{saving ? 'جارٍ الحفظ...' : 'حفظ إعدادات الفوج'}</span>
             </button>
+          </div>
+
+          <div className="md:col-span-12 pt-1">
+            <label className="inline-flex items-center gap-2 font-extrabold text-emerald-950 cursor-pointer bg-amber-50 border border-gold-400/60 px-3.5 py-2 rounded-xl">
+              <input
+                type="checkbox"
+                checked={enableTadabbur}
+                onChange={(e) => setEnableTadabbur(e.target.checked)}
+              />
+              <Sparkles className="w-4 h-4 text-gold-600" />
+              <span>
+                تفعيل ركن الطالب «آية استوقفتني ✨» (اختياري لآخر {closingMinutes} دقائق من الحصة لهذا الفوج فقط)
+              </span>
+            </label>
           </div>
         </form>
       )}

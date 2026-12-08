@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarClock,
+  CalendarPlus,
   CheckCircle2,
   ClipboardList,
+  Download,
   ExternalLink,
   Radio,
   Sparkles,
@@ -14,74 +16,64 @@ import {
   isHomeworkCompletedForCurrent,
   normalizeSafeHttpUrl
 } from '../utils/meetHelper';
+import {
+  buildGoogleCalendarUrl,
+  downloadHalqaIcsFile,
+  normalizeHalqaSettings
+} from '../utils/pacingAndReminderHelper';
 
-export default function StudentMeetHubCard() {
+export default function StudentMeetHubCard({ halqa }) {
   const { user, profile } = useAuth();
-  const halqaId = profile?.halqa_id || null;
+  const halqaId = halqa?.id || profile?.halqa_id || null;
 
-  const [halqa, setHalqa] = useState(null);
   const [hwCheck, setHwCheck] = useState(null);
   const [savingHw, setSavingHw] = useState(false);
   const [hwMsg, setHwMsg] = useState('');
+  const [calMenuOpen, setCalMenuOpen] = useState(false);
 
-  const loadMeetAndHomework = useCallback(async () => {
+  const loadHomeworkCheck = useCallback(async () => {
     if (!supabase || !user || !halqaId) return;
+    const { data, error } = await supabase
+      .from('homework_checks')
+      .select('*')
+      .eq('halqa_id', halqaId)
+      .eq('student_id', user.id)
+      .maybeSingle();
 
-    const [{ data: hq }, { data: chk, error: chkErr }] = await Promise.all([
-      supabase.from('halqat').select('*').eq('id', halqaId).maybeSingle(),
-      supabase
-        .from('homework_checks')
-        .select('*')
-        .eq('halqa_id', halqaId)
-        .eq('student_id', user.id)
-        .maybeSingle()
-    ]);
-
-    if (hq) setHalqa(hq);
-    if (!chkErr) setHwCheck(chk || null);
+    if (!error) setHwCheck(data || null);
   }, [halqaId, user]);
 
   useEffect(() => {
-    loadMeetAndHomework();
-  }, [loadMeetAndHomework]);
-
-  useEffect(() => {
-    if (!supabase || !halqaId) return undefined;
-
-    const channel = supabase
-      .channel(`halqa-meet-${halqaId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'halqat',
-          filter: `id=eq.${halqaId}`
-        },
-        (payload) => {
-          if (payload?.new) setHalqa(payload.new);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [halqaId]);
+    loadHomeworkCheck();
+  }, [loadHomeworkCheck]);
 
   if (!halqaId || !halqa) return null;
 
   const isLive = Boolean(halqa.is_session_live);
   const safeMeetUrl = normalizeSafeHttpUrl(halqa.meet_url);
-  const hasSchedule = Boolean((halqa.schedule_text || '').trim());
+  const hasSchedule = Boolean(
+    (halqa.schedule_text || '').trim() ||
+      (halqa.schedule_day || '').trim() ||
+      (halqa.schedule_time || '').trim()
+  );
   const hasHomework = Boolean((halqa.next_homework || '').trim());
 
-  // لا نعرض بطاقة فارغة تماماً إذا لم يضبط الأستاذ أي بيانات بعد
   if (!isLive && !safeMeetUrl && !hasSchedule && !hasHomework) {
     return null;
   }
 
   const isDone = isHomeworkCompletedForCurrent(hwCheck, halqa.next_homework);
+  const normSettings = normalizeHalqaSettings(halqa.settings);
+
+  const calendarOpts = {
+    halqaName: halqa.name,
+    scheduleDay: halqa.schedule_day || '',
+    scheduleTime: halqa.schedule_time || '',
+    scheduleText: halqa.schedule_text || '',
+    meetUrl: safeMeetUrl,
+    nextHomework: halqa.next_homework || '',
+    durationMinutes: normSettings.session_duration_minutes
+  };
 
   async function handleToggleHomework() {
     if (!supabase || !user || !halqaId) return;
@@ -96,9 +88,7 @@ export default function StudentMeetHubCard() {
         .eq('student_id', user.id);
 
       setSavingHw(false);
-      if (!error) {
-        setHwCheck(null);
-      }
+      if (!error) setHwCheck(null);
       return;
     }
 
@@ -134,7 +124,6 @@ export default function StudentMeetHubCard() {
           : 'bg-white text-emerald-950 border-emerald-800/30'
       }`}
     >
-      {/* شريط البث المباشر إذا كان مفعّلاً */}
       {isLive && (
         <div className="rounded-2xl bg-gold-400 text-emerald-950 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-2.5">
@@ -189,7 +178,10 @@ export default function StudentMeetHubCard() {
                 }`}
               >
                 <CalendarClock className="w-3.5 h-3.5 text-gold-600" />
-                <span>{halqa.schedule_text}</span>
+                <span>
+                  {halqa.schedule_text ||
+                    `${halqa.schedule_day || ''} ${halqa.schedule_time || ''}`.trim()}
+                </span>
               </span>
             )}
           </div>
@@ -234,9 +226,55 @@ export default function StudentMeetHubCard() {
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>
-              {isDone ? 'أتممت التحضير والمراجعة ✓' : 'تأكيد إتمام التحضير والمراجعة ✓'}
+              {isDone
+                ? 'أتممت التحضير والمراجعة ✓'
+                : 'تأكيد إتمام التحضير والمراجعة ✓'}
             </span>
           </button>
+
+          {/* زر إضافة الموعد إلى تقويم الهاتف */}
+          {(hasSchedule || safeMeetUrl) && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setCalMenuOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold border transition ${
+                  isLive
+                    ? 'bg-white/15 hover:bg-white/25 text-white border-white/25'
+                    : 'bg-cream-100 hover:bg-cream-200 text-emerald-950 border-cream-300'
+                }`}
+              >
+                <CalendarPlus className="w-4 h-4 text-gold-600" />
+                <span>أضف الموعد إلى تقويمي 📅</span>
+              </button>
+
+              {calMenuOpen && (
+                <div className="absolute left-0 top-full mt-1.5 z-30 bg-white text-emerald-950 border-2 border-gold-400 rounded-2xl shadow-xl p-2 w-60 space-y-1 text-xs">
+                  <a
+                    href={buildGoogleCalendarUrl(calendarOpts)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setCalMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-emerald-50 font-bold transition"
+                  >
+                    <span>إضافة عبر Google Calendar</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-emerald-800" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadHalqaIcsFile(calendarOpts);
+                      setCalMenuOpen(false);
+                    }}
+                    className="w-full text-right flex items-center justify-between px-3 py-2 rounded-xl hover:bg-amber-50 font-bold transition"
+                  >
+                    <span>تنزيل ملف التقويم (.ics)</span>
+                    <Download className="w-3.5 h-3.5 text-gold-600" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {!isLive && safeMeetUrl && (
             <a

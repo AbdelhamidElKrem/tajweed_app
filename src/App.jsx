@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Layers, Lock, LogOut, MonitorX, PenTool, RefreshCw } from 'lucide-react';
+import { BookOpen, Layers, Lock, LogOut, MonitorX, PenTool, RefreshCw, Sparkles } from 'lucide-react';
 import Navbar from './components/Navbar';
 import FloatingMushafDrawer from './components/FloatingMushafDrawer';
 import WhiteboardModal from './components/WhiteboardModal';
 import TeacherAlertsModal from './components/TeacherAlertsModal';
+import TeacherTadabburModal from './components/TeacherTadabburModal';
+import SessionPacingTimer from './components/SessionPacingTimer';
 import { WhatsappTeacherButton } from './components/PendingActivationCard';
+import { useSessionTimer } from './hooks/useSessionTimer';
+import { DEFAULT_HALQA_SETTINGS } from './utils/pacingAndReminderHelper';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
@@ -73,6 +77,11 @@ function AppShell() {
   const [studentTab, setStudentTab] = useState('lessons');
   const [teacherTab, setTeacherTab] = useState('live');
   const [isScreenShareMode, setIsScreenShareMode] = useState(false);
+  const [halqaSettings, setHalqaSettings] = useState(DEFAULT_HALQA_SETTINGS);
+  const [isTadabburOpen, setIsTadabburOpen] = useState(false);
+  const [tadabburHalqaId, setTadabburHalqaId] = useState('all');
+
+  const sessionTimer = useSessionTimer(halqaSettings);
 
   // اختصار لوحة المفاتيح Alt+M لتبديل وضع الشرح النظيف لمشاركة الشاشة
   useEffect(() => {
@@ -124,6 +133,7 @@ function AppShell() {
             ? () => setIsScreenShareMode((v) => !v)
             : undefined
         }
+        sessionTimer={sessionTimer}
       />
 
       {!user ? (
@@ -141,6 +151,11 @@ function AppShell() {
           teacherTab={teacherTab}
           onChangeTeacherTab={setTeacherTab}
           isScreenShareMode={isStaff && isScreenShareMode}
+          onHalqaSettingsChange={setHalqaSettings}
+          onOpenTadabbur={(hId) => {
+            setTadabburHalqaId(hId || 'all');
+            setIsTadabburOpen(true);
+          }}
         />
       )}
 
@@ -161,10 +176,23 @@ function AppShell() {
             hideFloatingButton={isStaff && isScreenShareMode}
           />
           <TeacherAlertsModal />
+          {isStaff && (
+            <TeacherTadabburModal
+              isOpen={isTadabburOpen}
+              onClose={() => setIsTadabburOpen(false)}
+              initialHalqaId={tadabburHalqaId}
+            />
+          )}
 
           {isStaff && isScreenShareMode && (
-            <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[75] max-w-[96vw] print:hidden">
+            <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[75] max-w-[97vw] print:hidden">
               <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 rounded-2xl bg-emerald-950/95 text-white border-2 border-gold-400 shadow-2xl backdrop-blur-md">
+                <SessionPacingTimer
+                  timer={sessionTimer}
+                  compact={false}
+                  popoverUp={true}
+                />
+
                 <button
                   type="button"
                   onClick={() => {
@@ -212,6 +240,22 @@ function AppShell() {
                 >
                   <PenTool className="w-3.5 h-3.5" />
                   <span>السبورة البيضاء</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTadabburHalqaId('all');
+                    setIsTadabburOpen(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    isTadabburOpen
+                      ? 'bg-gold-400 text-emerald-950 shadow'
+                      : 'bg-amber-500/20 hover:bg-amber-500/35 text-gold-300 border border-gold-400/50'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>آية استوقفتني ✨</span>
                 </button>
 
                 <button

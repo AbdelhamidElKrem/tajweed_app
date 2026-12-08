@@ -1,5 +1,6 @@
 import { BookOpen, LogOut, MonitorPlay, MonitorX, PenTool, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import SessionPacingTimer from './SessionPacingTimer';
 
 const ROLE_LABELS = {
   admin: 'المسؤول',
@@ -10,7 +11,8 @@ const ROLE_LABELS = {
 export default function Navbar({
   onOpenWhiteboard,
   isScreenShareMode = false,
-  onToggleScreenShare
+  onToggleScreenShare,
+  sessionTimer
 }) {
   const { user, profile, role, isStaff, signOut } = useAuth();
 
@@ -35,6 +37,10 @@ export default function Navbar({
 
         {user && (
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {isStaff && !isScreenShareMode && sessionTimer && (
+              <SessionPacingTimer timer={sessionTimer} compact={true} />
+            )}
+
             {isStaff && onToggleScreenShare && (
               <button
                 type="button"

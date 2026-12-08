@@ -13,6 +13,7 @@ import {
   UserCheck,
   Users
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { computeStudentAttendanceStats } from '../utils/attendanceHelper';
 import { formatArabicDateTime } from '../utils/messageHelper';
@@ -20,12 +21,16 @@ import SendMessagePopover from './SendMessagePopover';
 import AdminPlatformSettingsCard from './AdminPlatformSettingsCard';
 
 export default function UsersManagementPanel() {
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
+
   const [halqat, setHalqat] = useState([]);
   const [students, setStudents] = useState([]);
   const [attendanceRows, setAttendanceRows] = useState([]);
   const [messageRows, setMessageRows] = useState([]);
 
   const [selectedHalqaId, setSelectedHalqaId] = useState('all');
+  const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'student' | 'teacher' | 'pending'
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [supportsSuspension, setSupportsSuspension] = useState(true);
@@ -46,12 +51,14 @@ export default function UsersManagementPanel() {
     setLoading(true);
     setErrorMsg('');
 
+    const rolesQuery = isAdmin ? ['student', 'teacher'] : ['student'];
+
     const [hRes, pRes, aRes, mRes] = await Promise.all([
       supabase.from('halqat').select('*').order('created_at', { ascending: true }),
       supabase
         .from('profiles')
         .select('id, full_name, role, halqa_id, is_suspended, created_at')
-        .eq('role', 'student')
+        .in('role', rolesQuery)
         .order('full_name', { ascending: true }),
       supabase.from('session_attendance').select('student_id, status'),
       supabase
@@ -70,7 +77,7 @@ export default function UsersManagementPanel() {
       const fallback = await supabase
         .from('profiles')
         .select('id, full_name, role, halqa_id, created_at')
-        .eq('role', 'student')
+        .in('role', rolesQuery)
         .order('full_name', { ascending: true });
       finalStudents = (fallback.data || []).map((s) => ({
         ...s,
@@ -86,7 +93,7 @@ export default function UsersManagementPanel() {
     if (mRes.data) setMessageRows(mRes.data);
 
     setLoading(false);
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     loadUsersData();
@@ -117,9 +124,19 @@ export default function UsersManagementPanel() {
     return map;
   }, [messageRows]);
 
+  const teachersList = useMemo(
+    () => students.filter((u) => u.role === 'teacher'),
+    [students]
+  );
+
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return students.filter((st) => {
+      if (roleFilter === 'student' && st.role !== 'student') return false;
+      if (roleFilter === 'teacher' && st.role !== 'teacher') return false;
+      if (roleFilter === 'pending' && (st.role !== 'student' || st.halqa_id)) {
+        return false;
+      }
       if (selectedHalqaId !== 'all' && st.halqa_id !== selectedHalqaId) {
         return false;
       }
@@ -128,7 +145,55 @@ export default function UsersManagementPanel() {
       }
       return true;
     });
-  }, [students, selectedHalqaId, searchQuery]);
+  }, [students, selectedHalqaId, roleFilter, searchQuery]);
+
+  async function handleChangeUserRole(targetUser, nextRole) {
+    if (!supabase || !isAdmin || !targetUser) return;
+    setErrorMsg('');
+    setStatusMsg('');
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ role: nextRole })
+      .eq('id', targetUser.id);
+
+    if (error) {
+      setErrorMsg(`تعذر تحديث الصلاحية: ${error.message}`);
+      return;
+    }
+
+    setStudents((prev) =>
+      prev.map((u) => (u.id === targetUser.id ? { ...u, role: nextRole } : u))
+    );
+    setStatusMsg(
+      nextRole === 'teacher'
+        ? `تمت ترقية «${targetUser.full_name}» إلى أستاذ (Teacher) بنجاح!`
+        : `تم ضبط صلاحية «${targetUser.full_name}» كطالب.`
+    );
+  }
+
+  async function handleAssignHalqaTeacher(halqaId, teacherId) {
+    if (!supabase || !isAdmin) return;
+    setErrorMsg('');
+    setStatusMsg('');
+
+    const { error } = await supabase
+      .from('halqat')
+      .update({ teacher_id: teacherId || null })
+      .eq('id', halqaId);
+
+    if (error) {
+      setErrorMsg(`تعذر إسناد الفوج للأستاذ: ${error.message}`);
+      return;
+    }
+
+    setHalqat((prev) =>
+      prev.map((h) =>
+        h.id === halqaId ? { ...h, teacher_id: teacherId || null } : h
+      )
+    );
+    setStatusMsg('تم تحديث أستاذ الفوج بنجاح.');
+  }
 
   async function handleAssignHalqa(studentId, halqaId) {
     if (!supabase) return;
@@ -252,24 +317,24 @@ export default function UsersManagementPanel() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-          <div className="sm:col-span-5 relative flex items-center">
+          <div className="sm:col-span-4 relative flex items-center">
             <Search className="w-4 h-4 text-gray-400 absolute right-3 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث باسم الطالب..."
+              placeholder="ابحث بالاسم..."
               className="w-full pr-9 pl-3 py-2 rounded-xl border border-cream-300 bg-cream-50/70 font-bold text-emerald-950 focus:outline-none focus:border-emerald-800"
             />
           </div>
 
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <select
               value={selectedHalqaId}
               onChange={(e) => setSelectedHalqaId(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/70 font-bold text-emerald-950 focus:outline-none focus:border-emerald-800"
             >
-              <option value="all">جميع الأفواج ({students.length} طالب)</option>
+              <option value="all">جميع الأفواج ({students.length})</option>
               {halqat.map((h) => (
                 <option key={h.id} value={h.id}>
                   الفوج: {h.name}
@@ -278,7 +343,22 @@ export default function UsersManagementPanel() {
             </select>
           </div>
 
-          <div className="sm:col-span-3 flex items-center justify-end gap-2 font-bold">
+          {isAdmin && (
+            <div className="sm:col-span-3">
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/70 font-bold text-emerald-950 focus:outline-none focus:border-emerald-800"
+              >
+                <option value="all">الطلبة والأساتذة</option>
+                <option value="pending">طلبة بانتظار الفوج</option>
+                <option value="student">الطلبة فقط</option>
+                <option value="teacher">الأساتذة فقط ({teachersList.length})</option>
+              </select>
+            </div>
+          )}
+
+          <div className={`${isAdmin ? 'sm:col-span-2' : 'sm:col-span-5'} flex items-center justify-end gap-1.5 font-bold`}>
             <span className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200">
               نشط: {students.filter((s) => !s.is_suspended).length}
             </span>
@@ -287,6 +367,40 @@ export default function UsersManagementPanel() {
             </span>
           </div>
         </div>
+
+        {isAdmin && halqat.length > 0 && teachersList.length > 0 && (
+          <div className="bg-cream-50 border border-cream-300 rounded-2xl p-3 space-y-2 text-xs">
+            <div className="font-extrabold text-emerald-950">
+              إسناد الأفواج للأساتذة (تحكم المشرف العام):
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {halqat.map((h) => (
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between gap-2 bg-white border border-cream-300 rounded-xl px-2.5 py-1.5"
+                >
+                  <span className="font-bold text-emerald-950 truncate">
+                    {h.name}
+                  </span>
+                  <select
+                    value={h.teacher_id || ''}
+                    onChange={(e) =>
+                      handleAssignHalqaTeacher(h.id, e.target.value)
+                    }
+                    className="max-w-[55%] bg-cream-50 border border-cream-300 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-900"
+                  >
+                    <option value="">مشترك / غير مسند</option>
+                    {teachersList.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        أ. {t.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {!supportsSuspension && (
           <div className="bg-amber-50 border border-amber-300 text-amber-900 px-3.5 py-2 rounded-xl text-xs font-bold">
@@ -342,8 +456,26 @@ export default function UsersManagementPanel() {
                     <td className="py-3 px-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-extrabold text-emerald-950">
-                          {st.full_name || 'طالب بدون اسم'}
+                          {st.full_name || 'مستخدم بدون اسم'}
                         </span>
+                        {st.role === 'teacher' && (
+                          <span className="px-2 py-0.5 rounded-full bg-gold-400/25 text-emerald-950 border border-gold-400/60 text-[10px] font-extrabold">
+                            أستاذ
+                          </span>
+                        )}
+                        {isAdmin && (
+                          <select
+                            value={st.role}
+                            onChange={(e) =>
+                              handleChangeUserRole(st, e.target.value)
+                            }
+                            className="bg-cream-50 border border-cream-300 rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-emerald-900"
+                            title="تغيير الدور (طالب / أستاذ)"
+                          >
+                            <option value="student">طالب</option>
+                            <option value="teacher">أستاذ</option>
+                          </select>
+                        )}
                         {isSuspended ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold">
                             <Lock className="w-3 h-3" />

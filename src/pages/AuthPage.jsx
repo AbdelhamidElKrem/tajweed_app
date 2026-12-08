@@ -29,9 +29,9 @@ function translateAuthError(msg) {
 }
 
 export default function AuthPage() {
-  const { signIn, signUp, isSupabaseConfigured } = useAuth();
+  const { signIn, signUp, resetPassword, isSupabaseConfigured } = useAuth();
   const [pageView, setPageView] = useState('auth'); // 'auth' | 'public_lessons'
-  const [mode, setMode] = useState('login'); // 'login' | 'signup'
+  const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'forgot'
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,9 +48,13 @@ export default function AuthPage() {
     try {
       if (mode === 'login') {
         await signIn(email, password);
+      } else if (mode === 'forgot') {
+        await resetPassword(email);
+        setMessage('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني بنجاح.');
+        setMode('login');
       } else {
         await signUp({ email, password, fullName });
-        setMessage('تم إنشاء الحساب بنجاح. يمكنك الآن تسجيل الدخول (أو تأكيد بريدك الإلكتروني إذا كان مفعلاً).');
+        setMessage('تم إنشاء الحساب بنجاح! راجع بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.');
         setMode('login');
       }
     } catch (err) {
@@ -123,7 +127,11 @@ export default function AuthPage() {
             <BookOpenCheck className="w-7 h-7" />
           </div>
           <h2 className="text-xl font-extrabold text-emerald-950">
-            {mode === 'login' ? 'تسجيل الدخول إلى المنصة' : 'إنشاء حساب طالب جديد'}
+            {mode === 'login'
+              ? 'تسجيل الدخول إلى المنصة'
+              : mode === 'forgot'
+                ? 'استعادة كلمة المرور'
+                : 'إنشاء حساب طالب جديد'}
           </h2>
           <p className="text-xs text-gray-600">
             منصة تعليم التجويد وتصحيح التلاوة برواية ورش عن نافع
@@ -195,24 +203,41 @@ export default function AuthPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">
-              كلمة المرور
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute right-3 top-3" />
-              <input
-                type="password"
-                required
-                minLength={6}
-                dir="ltr"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pr-9 pl-3 py-2.5 rounded-xl border border-cream-300 bg-cream-50/50 text-sm text-left focus:outline-none focus:border-emerald-800"
-              />
+          {mode !== 'forgot' && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-gray-700">
+                  كلمة المرور
+                </label>
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setError('');
+                      setMessage('');
+                    }}
+                    className="text-[11px] font-bold text-emerald-800 hover:underline"
+                  >
+                    نسيت كلمة المرور؟
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-gray-400 absolute right-3 top-3" />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full pr-9 pl-3 py-2.5 rounded-xl border border-cream-300 bg-cream-50/50 text-sm text-left focus:outline-none focus:border-emerald-800"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
@@ -223,7 +248,9 @@ export default function AuthPage() {
               ? 'جارٍ المعالجة...'
               : mode === 'login'
                 ? 'دخول إلى المنصة'
-                : 'إنشاء الحساب'}
+                : mode === 'forgot'
+                  ? 'إرسال رابط الاستعادة عبر البريد'
+                  : 'إنشاء الحساب'}
           </button>
         </form>
 

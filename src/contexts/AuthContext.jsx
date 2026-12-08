@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { getSiteRedirectUrl, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
@@ -84,12 +84,23 @@ export function AuthProvider({ children }) {
 
   async function signUp({ email, password, fullName }) {
     if (!supabase) throw new Error('Supabase غير مهيأ بعد');
+    const siteUrl = getSiteRedirectUrl();
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName }
+        data: { full_name: fullName },
+        emailRedirectTo: siteUrl
       }
+    });
+    if (error) throw error;
+  }
+
+  async function resetPassword(email) {
+    if (!supabase) throw new Error('Supabase غير مهيأ بعد');
+    const siteUrl = getSiteRedirectUrl();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: siteUrl
     });
     if (error) throw error;
   }
@@ -114,6 +125,7 @@ export function AuthProvider({ children }) {
     isSupabaseConfigured,
     signIn,
     signUp,
+    resetPassword,
     signOut
   };
 
