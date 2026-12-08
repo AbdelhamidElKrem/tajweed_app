@@ -16,6 +16,7 @@ import ImamBiographyBlock from './ImamBiographyBlock';
 import ConceptTreeBlock from './ConceptTreeBlock';
 import MakhrajCardBlock from './MakhrajCardBlock';
 import TahriratMatrixBlock from './TahriratMatrixBlock';
+import QuickQuizBlock from './QuickQuizBlock';
 
 const BLOCK_COMPONENTS = {
   section_header: SectionHeaderBlock,
@@ -35,7 +36,8 @@ const BLOCK_COMPONENTS = {
   stopping_simulator: StoppingSimulatorBlock,
   surah_discovery_lab: SurahDiscoveryLabBlock,
   multi_rule_board: MultiRuleBoardBlock,
-  interactive_quiz: InteractiveQuizBlock
+  interactive_quiz: InteractiveQuizBlock,
+  quick_quiz: QuickQuizBlock
 };
 
 export default function LessonBlockRenderer({
@@ -70,7 +72,9 @@ export default function LessonBlockRenderer({
         block.type === 'section_header' ? onToggleSectionCompleted : undefined
       }
       onScoreChange={
-        block.type === 'interactive_quiz' ? onQuizScore : undefined
+        block.type === 'interactive_quiz' || block.type === 'quick_quiz'
+          ? onQuizScore
+          : undefined
       }
     />
   );

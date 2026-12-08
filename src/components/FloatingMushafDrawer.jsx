@@ -54,9 +54,12 @@ export default function FloatingMushafDrawer({
   isOpen,
   onOpenChange,
   activeStudentId = '',
-  onSelectActiveStudent
+  onSelectActiveStudent,
+  isScreenShareMode = false,
+  hideFloatingButton = false
 }) {
   const { user, isStaff } = useAuth();
+  const effectiveStudentId = isScreenShareMode ? '' : activeStudentId;
   const { halqat, selectedHalqaId, setSelectedHalqaId, filteredStudents } =
     useClassroomRoster(isOpen && isStaff);
   const {
@@ -109,13 +112,16 @@ export default function FloatingMushafDrawer({
   const juzNumber = pageData.jozz || Math.ceil(pageData.hizb / 2);
 
   const activeStudent = useMemo(
-    () => filteredStudents.find((s) => s.id === activeStudentId) || null,
-    [filteredStudents, activeStudentId]
+    () =>
+      effectiveStudentId
+        ? filteredStudents.find((s) => s.id === effectiveStudentId) || null
+        : null,
+    [filteredStudents, effectiveStudentId]
   );
 
   // جلب تصحيحات الطالب المختار
   useEffect(() => {
-    if (!isOpen || !supabase || !isStaff || !activeStudentId) {
+    if (!isOpen || !supabase || !isStaff || !effectiveStudentId) {
       setStudentCorrections([]);
       return;
     }
@@ -123,13 +129,13 @@ export default function FloatingMushafDrawer({
     supabase
       .from('student_corrections')
       .select('*')
-      .eq('student_id', activeStudentId)
+      .eq('student_id', effectiveStudentId)
       .then(({ data, error }) => {
         if (!error && data) {
           setStudentCorrections(data);
         }
       });
-  }, [isOpen, isStaff, activeStudentId]);
+  }, [isOpen, isStaff, effectiveStudentId]);
 
   const studentCorrectionMap = useMemo(() => {
     const map = {};
@@ -274,7 +280,7 @@ export default function FloatingMushafDrawer({
     // إذا كان هناك طالب قارئ محدد وكانت الأداة تظليلاً أو تسطيراً، يحفظ مباشرة في سجل الطالب
     if (
       isStaff &&
-      activeStudentId &&
+      effectiveStudentId &&
       (toolMode === 'highlight' || toolMode === 'underline')
     ) {
       saveStudentWordCorrection(tok);
@@ -469,7 +475,9 @@ export default function FloatingMushafDrawer({
     }
 
     // الأولوية لعرض تصحيح الطالب المحفوظ في Supabase إذا كان محدداً
-    const savedCorrection = activeStudentId ? studentCorrectionMap[tok.wordId] : null;
+    const savedCorrection = effectiveStudentId
+      ? studentCorrectionMap[tok.wordId]
+      : null;
     const mark = pageMarks[tok.wordId];
 
     let markStyle;
@@ -519,20 +527,22 @@ export default function FloatingMushafDrawer({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => onOpenChange(true)}
-        className="fixed bottom-6 left-6 z-50 flex items-center gap-2.5 bg-gradient-to-l from-emerald-950 via-emerald-800 to-emerald-950 text-white px-4 py-3 rounded-full shadow-2xl border-2 border-gold-400 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-        title="فتح المصحف الكامل (604 صفحة) والتلاوة الصوتية"
-      >
-        <BookOpen className="w-5 h-5 text-gold-400 shrink-0" />
-        <span className="text-xs sm:text-sm font-extrabold text-gold-300 hidden sm:inline">
-          المصحف الكامل (604 صفحة) والتلاوة
-        </span>
-      </button>
+      {!hideFloatingButton && (
+        <button
+          type="button"
+          onClick={() => onOpenChange(true)}
+          className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-50 flex items-center gap-2 bg-gradient-to-l from-emerald-950 via-emerald-800 to-emerald-950 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl border-2 border-gold-400 hover:scale-105 active:scale-95 transition-all cursor-pointer print:hidden"
+          title="فتح المصحف الكامل (604 صفحة) والتلاوة الصوتية"
+        >
+          <BookOpen className="w-5 h-5 text-gold-400 shrink-0" />
+          <span className="text-xs sm:text-sm font-extrabold text-gold-300 hidden sm:inline">
+            المصحف الكامل (604 صفحة) والتلاوة
+          </span>
+        </button>
+      )}
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 print:hidden">
           <div className="bg-cream-50 rounded-3xl border-2 border-emerald-800 w-full max-w-6xl h-[94vh] flex flex-col overflow-hidden shadow-2xl">
             {/* 1. الشريط العلوي + محدد الفوج والطالب القارئ */}
             <div className="bg-gradient-to-l from-emerald-950 via-emerald-900 to-emerald-950 text-white px-4 py-2.5 border-b-2 border-gold-400/40 flex flex-wrap items-center justify-between gap-2">
@@ -550,7 +560,7 @@ export default function FloatingMushafDrawer({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                {isStaff && (
+                {isStaff && !isScreenShareMode && (
                   <>
                     <select
                       value={selectedHalqaId}
@@ -630,7 +640,7 @@ export default function FloatingMushafDrawer({
             </div>
 
             {/* شريط الحفظ الفردي النشط عند اختيار طالب قارئ */}
-            {isStaff && activeStudent && (
+            {isStaff && !isScreenShareMode && activeStudent && (
               <div className="bg-amber-50 border-b border-gold-400/60 px-4 py-2.5 space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -780,7 +790,7 @@ export default function FloatingMushafDrawer({
                   </button>
                 )}
 
-                {toolMode === 'highlight' && !activeStudentId && (
+                {toolMode === 'highlight' && !effectiveStudentId && (
                   <div className="flex items-center gap-1 px-1 border-r border-cream-300">
                     {HIGHLIGHT_COLORS.map((c) => (
                       <button
@@ -799,7 +809,7 @@ export default function FloatingMushafDrawer({
                   </div>
                 )}
 
-                {toolMode === 'underline' && !activeStudentId && (
+                {toolMode === 'underline' && !effectiveStudentId && (
                   <div className="flex items-center gap-1 px-1 border-r border-cream-300">
                     {UNDERLINE_COLORS.map((u) => (
                       <button

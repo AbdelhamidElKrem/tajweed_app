@@ -6,8 +6,8 @@ import {
   CheckCircle2,
   FolderKanban,
   Globe,
-  Info,
-  Lock
+  Lock,
+  Printer
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -210,23 +210,8 @@ export default function StudentLessonsView() {
 
   return (
     <div className="space-y-5">
-      {/* تنبيه الطالب الجديد قبل الانضمام لفوج */}
-      {!profile?.halqa_id && (
-        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-950">
-          <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <div className="font-extrabold">
-              حسابك غير مرتبط بفوج حاليّاً — تتصفح الآن الدروس التمهيدية المفتوحة للعموم
-            </div>
-            <p className="text-amber-900 leading-relaxed">
-              تواصل مع أستاذ الحلقة ليُضيفك إلى فوجك المعتمد في المنصة، وبمجرد انضمامك ستُفتح لك جميع أبواب «مقرر دروس التجويد — رواية ورش عن نافع من طريق الأزرق» (١٩ باباً).
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* شريط التقدم العام */}
-      <div className="bg-white rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="bg-white rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm space-y-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-extrabold text-emerald-950">
             <BookOpenCheck className="w-5 h-5 text-emerald-800" />
@@ -406,11 +391,11 @@ export default function StudentLessonsView() {
           </aside>
 
           {/* عارض الدرس التفاعلي */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 space-y-4 printable-lesson-area">
             {activeLesson && (
               <>
-                <div className="bg-white rounded-2xl border border-cream-300 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                <div className="bg-white rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
                     {activeLesson.track_id &&
                       tracksById[activeLesson.track_id] && (
                         <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cream-100 border border-cream-300 text-[10px] font-extrabold text-emerald-900 mb-1.5">
@@ -420,7 +405,7 @@ export default function StudentLessonsView() {
                           </span>
                         </div>
                       )}
-                    <h3 className="text-lg font-extrabold text-emerald-950">
+                    <h3 className="text-base sm:text-lg font-extrabold text-emerald-950">
                       {activeLesson.title}
                     </h3>
                     {activeLesson.description && (
@@ -430,23 +415,34 @@ export default function StudentLessonsView() {
                     )}
                   </div>
 
-                  {!usingFallback && (
+                  <div className="flex flex-wrap items-center gap-2 print:hidden">
                     <button
                       type="button"
-                      onClick={handleCompleteLesson}
-                      disabled={saving}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow transition disabled:opacity-50"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-emerald-950 border border-cream-300 text-xs font-bold transition"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-gold-400" />
-                      <span>
-                        {saving
-                          ? 'جارٍ الحفظ...'
-                          : progressMap[activeLesson.id]?.is_completed
-                            ? 'تحديث النتيجة ✓'
-                            : 'إتمام الدرس وحفظ النتيجة'}
-                      </span>
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>طباعة / حفظ كـ PDF</span>
                     </button>
-                  )}
+
+                    {!usingFallback && (
+                      <button
+                        type="button"
+                        onClick={handleCompleteLesson}
+                        disabled={saving}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow transition disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-gold-400" />
+                        <span>
+                          {saving
+                            ? 'جارٍ الحفظ...'
+                            : progressMap[activeLesson.id]?.is_completed
+                              ? 'تحديث النتيجة ✓'
+                              : 'إتمام الدرس وحفظ النتيجة'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {statusMsg && (

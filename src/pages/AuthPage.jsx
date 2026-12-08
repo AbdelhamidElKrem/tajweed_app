@@ -99,7 +99,7 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center p-4 gap-5">
-      <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-cream-300 shadow-sm">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 bg-white p-1.5 rounded-2xl border border-cream-300 shadow-sm max-w-full">
         <button
           type="button"
           onClick={() => setPageView('auth')}

@@ -21,7 +21,7 @@ import MushafPdfModal from './MushafPdfModal';
 import TagManagerBar from './TagManagerBar';
 import SendMessagePopover from './SendMessagePopover';
 
-export default function TeacherLiveClassroom() {
+export default function TeacherLiveClassroom({ isScreenShareMode = false }) {
   const { user } = useAuth();
   const {
     allTags,
@@ -279,7 +279,8 @@ export default function TeacherLiveClassroom() {
   return (
     <div className="space-y-5">
       {/* الشريط العلوي للأستاذ: إدارة الأفواج + التلاوة + المصحف PDF الاختياري */}
-      <div className="bg-white rounded-2xl border border-cream-300 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      {!isScreenShareMode && (
+        <div className="bg-white rounded-2xl border border-cream-300 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-1.5 text-emerald-950 font-bold text-sm">
             <Users className="w-4 h-4 text-emerald-800" />
@@ -336,6 +337,7 @@ export default function TeacherLiveClassroom() {
           <span>مصحف المدينة (PDF المرجعي)</span>
         </button>
       </div>
+      )}
 
       {/* مشغل التلاوة الصوتية للسورة الحالية */}
       <SurahAudioPlayer
@@ -347,7 +349,8 @@ export default function TeacherLiveClassroom() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* القائمة الجانبية: اختيار الطالب القارئ + سجل ملاحظات الطالب */}
-        <aside className="lg:col-span-4 space-y-4">
+        {!isScreenShareMode && (
+          <aside className="lg:col-span-4 space-y-4">
           <div className="bg-white rounded-2xl border border-cream-300 p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-emerald-950 flex items-center gap-1.5">
@@ -533,10 +536,12 @@ export default function TeacherLiveClassroom() {
             )}
           </div>
         </aside>
+        )}
 
         {/* المساحة الرئيسية: شريط التلوين السريع + المصحف النصي لورش */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="bg-white rounded-2xl border-2 border-gold-400/50 p-4 shadow-sm space-y-3">
+        <div className={`${isScreenShareMode ? 'lg:col-span-12' : 'lg:col-span-8'} space-y-4`}>
+          {!isScreenShareMode && (
+            <div className="bg-white rounded-2xl border-2 border-gold-400/50 p-4 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
                 <Highlighter className="w-4 h-4 text-gold-600" />
@@ -588,6 +593,7 @@ export default function TeacherLiveClassroom() {
               </button>
             </div>
           </div>
+          )}
 
           <WarshMushafViewer
             surahNumber={surahNumber}
@@ -597,9 +603,9 @@ export default function TeacherLiveClassroom() {
               setSelectedAyah(null);
               setSelectedWordIndices([]);
             }}
-            corrections={corrections}
-            showHighlights={true}
-            interactiveMode="teacher"
+            corrections={isScreenShareMode ? [] : corrections}
+            showHighlights={!isScreenShareMode}
+            interactiveMode={isScreenShareMode ? 'view' : 'teacher'}
             selectedAyah={selectedAyah}
             selectedWordIndices={selectedWordIndices}
             onToggleWord={handleToggleWord}

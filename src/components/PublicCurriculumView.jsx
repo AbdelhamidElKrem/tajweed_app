@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Globe, LogIn, Sparkles, UserPlus } from 'lucide-react';
+import { BookOpen, Globe, LogIn, Printer, Sparkles, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   buildPublicFallbackData,
@@ -104,7 +104,7 @@ export default function PublicCurriculumView({ onRequestAuth }) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
       {/* ترويسة المسار العام للزوار */}
-      <section className="rounded-3xl border-2 border-emerald-800/30 bg-gradient-to-l from-emerald-950 via-emerald-900 to-emerald-950 text-white p-5 sm:p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="rounded-3xl border-2 border-emerald-800/30 bg-gradient-to-l from-emerald-950 via-emerald-900 to-emerald-950 text-white p-5 sm:p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-400 text-emerald-950 text-[11px] font-extrabold">
             <Globe className="w-3.5 h-3.5" />
@@ -191,18 +191,29 @@ export default function PublicCurriculumView({ onRequestAuth }) {
         </aside>
 
         {/* محتوى الدرس التفاعلي */}
-        <div className="lg:col-span-8 space-y-4">
+        <div className="lg:col-span-8 space-y-4 printable-lesson-area">
           {activeLesson && (
             <>
-              <div className="bg-white rounded-2xl border border-cream-300 p-5 shadow-sm">
-                <h3 className="text-lg font-extrabold text-emerald-950">
-                  {activeLesson.title}
-                </h3>
-                {activeLesson.description && (
-                  <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                    {activeLesson.description}
-                  </p>
-                )}
+              <div className="bg-white rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-extrabold text-emerald-950">
+                    {activeLesson.title}
+                  </h3>
+                  {activeLesson.description && (
+                    <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                      {activeLesson.description}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-emerald-950 border border-cream-300 text-xs font-bold transition print:hidden"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>طباعة / حفظ كـ PDF</span>
+                </button>
               </div>
 
               {(activeLesson.blocks || []).map((blk) => (

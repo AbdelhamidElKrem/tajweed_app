@@ -798,3 +798,116 @@ CREATE POLICY "halqa_lesson_progress_manage_staff"
     TO authenticated
     USING (public.is_teacher_or_admin())
     WITH CHECK (public.is_teacher_or_admin());
+
+-- ============================================================================
+-- 12. جسر Google Meet وجدول الفوج، متابعة تحضير الواجب، وإعدادات المنصة (PWA / WhatsApp)
+-- ============================================================================
+
+-- 12.1 أعمدة جدول الحصص والبث والواجب على جدول halqat
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS meet_url text NOT NULL DEFAULT '';
+
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS schedule_text text NOT NULL DEFAULT '';
+
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS is_session_live boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.halqat
+    ADD COLUMN IF NOT EXISTS next_homework text NOT NULL DEFAULT '';
+
+-- 12.2 جدول متابعة تحضير الطلاب للواجب (homework_checks)
+CREATE TABLE IF NOT EXISTS public.homework_checks (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    halqa_id uuid NOT NULL REFERENCES public.halqat(id) ON DELETE CASCADE,
+    student_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    homework_snapshot text NOT NULL DEFAULT '',
+    completed_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (halqa_id, student_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_homework_checks_halqa
+    ON public.homework_checks(halqa_id, student_id);
+
+ALTER TABLE public.homework_checks ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "homework_checks_select_own_or_staff" ON public.homework_checks;
+CREATE POLICY "homework_checks_select_own_or_staff"
+    ON public.homework_checks FOR SELECT
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+DROP POLICY IF EXISTS "homework_checks_insert_own_or_staff" ON public.homework_checks;
+CREATE POLICY "homework_checks_insert_own_or_staff"
+    ON public.homework_checks FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        public.is_teacher_or_admin()
+        OR (
+            student_id = auth.uid()
+            AND halqa_id = (
+                SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "homework_checks_update_own_or_staff" ON public.homework_checks;
+CREATE POLICY "homework_checks_update_own_or_staff"
+    ON public.homework_checks FOR UPDATE
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    )
+    WITH CHECK (
+        public.is_teacher_or_admin()
+        OR (
+            student_id = auth.uid()
+            AND halqa_id = (
+                SELECT p.halqa_id FROM public.profiles p WHERE p.id = auth.uid()
+            )
+        )
+    );
+
+DROP POLICY IF EXISTS "homework_checks_delete_own_or_staff" ON public.homework_checks;
+CREATE POLICY "homework_checks_delete_own_or_staff"
+    ON public.homework_checks FOR DELETE
+    TO authenticated
+    USING (
+        student_id = auth.uid()
+        OR public.is_teacher_or_admin()
+    );
+
+-- 12.3 جدول الإعدادات العامة للمنصة (رسالة الترحيب ورابط الواتساب)
+CREATE TABLE IF NOT EXISTS public.platform_settings (
+    id text PRIMARY KEY DEFAULT 'default',
+    teacher_whatsapp text NOT NULL DEFAULT '',
+    welcome_pending_text text NOT NULL DEFAULT '',
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.platform_settings (id, teacher_whatsapp, welcome_pending_text)
+VALUES (
+    'default',
+    '',
+    'مرحباً بك في منصة تعليم التجويد وتصحيح التلاوة برواية ورش عن نافع! حسابك الآن بانتظار المراجعة وتعيينك في الفوج المناسب من طرف الأستاذ، ويمكنك خلال هذه الأثناء تصفح الدروس التمهيدية المفتوحة للعموم.'
+)
+ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.platform_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "platform_settings_select_all" ON public.platform_settings;
+CREATE POLICY "platform_settings_select_all"
+    ON public.platform_settings FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "platform_settings_manage_staff" ON public.platform_settings;
+CREATE POLICY "platform_settings_manage_staff"
+    ON public.platform_settings FOR ALL
+    TO authenticated
+    USING (public.is_teacher_or_admin())
+    WITH CHECK (public.is_teacher_or_admin());

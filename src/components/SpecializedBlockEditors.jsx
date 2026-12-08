@@ -808,5 +808,105 @@ export default function SpecializedBlockEditors({
     );
   }
 
+  if (block.type === 'quick_quiz') {
+    const options =
+      Array.isArray(block.options) && block.options.length > 0
+        ? block.options
+        : ['', ''];
+    const correctIdx = Number(block.correct_index) || 0;
+
+    return (
+      <div className="space-y-3 text-xs">
+        <div>
+          <label className="block font-bold text-gray-700 mb-1">
+            نص السؤال القصير (٢ إلى ٤ اختيارات)
+          </label>
+          <input
+            type="text"
+            value={block.question || ''}
+            onChange={(e) => onChange({ ...block, question: e.target.value })}
+            placeholder="مثال: ما مقدار المد المتصل عند ورش من طريق الأزرق؟"
+            className="w-full px-3 py-2 rounded-xl border border-cream-300"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-emerald-950">
+              الاختيارات ({options.length} / 4) — اختر الإجابة الصحيحة:
+            </span>
+            {options.length < 4 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({ ...block, options: [...options, ''] })
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold border border-emerald-200"
+              >
+                <Plus className="w-3 h-3" />
+                <span>إضافة خيار</span>
+              </button>
+            )}
+          </div>
+
+          {options.map((opt, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name={`qq_${block.id}`}
+                checked={correctIdx === idx}
+                onChange={() => onChange({ ...block, correct_index: idx })}
+                title="تحديد كإجابة صحيحة"
+              />
+              <input
+                type="text"
+                value={opt}
+                onChange={(e) => {
+                  const next = [...options];
+                  next[idx] = e.target.value;
+                  onChange({ ...block, options: next });
+                }}
+                placeholder={`الخيار ${idx + 1}`}
+                className="flex-1 px-3 py-1.5 rounded-lg border border-cream-300 bg-white"
+              />
+              {options.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = options.filter((_, i) => i !== idx);
+                    onChange({
+                      ...block,
+                      options: next,
+                      correct_index:
+                        correctIdx >= next.length ? 0 : correctIdx
+                    });
+                  }}
+                  className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <label className="block font-bold text-gray-700 mb-1">
+            توضيح الإجابة الصحيحة (يظهر عند اختيار الطالب)
+          </label>
+          <textarea
+            rows={2}
+            value={block.explanation || ''}
+            onChange={(e) =>
+              onChange({ ...block, explanation: e.target.value })
+            }
+            placeholder="توضيح موجز للقاعدة..."
+            className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50"
+          />
+        </div>
+      </div>
+    );
+  }
+
   return null;
 }

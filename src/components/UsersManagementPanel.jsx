@@ -17,6 +17,7 @@ import { supabase } from '../lib/supabase';
 import { computeStudentAttendanceStats } from '../utils/attendanceHelper';
 import { formatArabicDateTime } from '../utils/messageHelper';
 import SendMessagePopover from './SendMessagePopover';
+import AdminPlatformSettingsCard from './AdminPlatformSettingsCard';
 
 export default function UsersManagementPanel() {
   const [halqat, setHalqat] = useState([]);
@@ -222,6 +223,8 @@ export default function UsersManagementPanel() {
 
   return (
     <div className="space-y-5">
+      <AdminPlatformSettingsCard />
+
       {/* شريط التحكم والفلترة */}
       <div className="bg-white rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

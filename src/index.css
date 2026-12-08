@@ -14,12 +14,14 @@
 @layer base {
   html {
     direction: rtl;
+    overflow-x: hidden;
   }
 
   body {
     background-color: #FDFBF7;
     background-image: radial-gradient(#E2D4B7 0.75px, transparent 0.75px);
     background-size: 24px 24px;
+    overflow-x: hidden;
   }
 }
 
@@ -66,4 +68,52 @@
   word-spacing: 0.18em;
   overflow-wrap: break-word;
   font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #111827 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  header,
+  nav,
+  aside,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .printable-lesson-area {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .printable-lesson-area .rounded-3xl,
+  .printable-lesson-area .rounded-2xl,
+  .printable-lesson-area table,
+  .printable-lesson-area tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .printable-lesson-area .shadow-sm,
+  .printable-lesson-area .shadow-md,
+  .printable-lesson-area .shadow {
+    box-shadow: none !important;
+  }
 }

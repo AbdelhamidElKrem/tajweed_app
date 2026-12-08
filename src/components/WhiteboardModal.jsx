@@ -24,7 +24,8 @@ import WhiteboardHistorySidebar from './WhiteboardHistorySidebar';
 export default function WhiteboardModal({
   isOpen,
   onOpenChange,
-  isMushafOpen = false
+  isMushafOpen = false,
+  hideFloatingButton = false
 }) {
   const { isStaff } = useAuth();
   const { halqat } = useClassroomRoster(isOpen && isStaff);
@@ -149,11 +150,11 @@ export default function WhiteboardModal({
 
   return (
     <>
-      {!isOpen && !isMushafOpen && (
+      {!isOpen && !isMushafOpen && !hideFloatingButton && (
         <button
           type="button"
           onClick={() => onOpenChange(true)}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-gradient-to-l from-gold-500 via-gold-400 to-gold-500 text-emerald-950 px-4 py-3 rounded-full shadow-2xl border-2 border-emerald-900 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center gap-2 bg-gradient-to-l from-gold-500 via-gold-400 to-gold-500 text-emerald-950 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl border-2 border-emerald-900 hover:scale-105 active:scale-95 transition-all cursor-pointer print:hidden"
           title="فتح السبورة البيضاء التفاعلية وسجل الشروحات"
         >
           <PenTool className="w-5 h-5 text-emerald-950 shrink-0" />
@@ -200,7 +201,7 @@ export default function WhiteboardModal({
                     setHasUnsavedChanges(true);
                   }}
                   placeholder="عنوان السبورة (مثال: شرح مخارج الحروف)..."
-                  className="w-44 sm:w-64 bg-emerald-950/80 text-white placeholder-emerald-200/60 border border-gold-400/40 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-gold-400"
+                  className="w-36 sm:w-64 min-w-0 bg-emerald-950/80 text-white placeholder-emerald-200/60 border border-gold-400/40 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-gold-400"
                 />
               </div>
 

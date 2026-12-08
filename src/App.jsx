@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { Lock, LogOut, RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen, Layers, Lock, LogOut, MonitorX, PenTool, RefreshCw } from 'lucide-react';
 import Navbar from './components/Navbar';
 import FloatingMushafDrawer from './components/FloatingMushafDrawer';
 import WhiteboardModal from './components/WhiteboardModal';
 import TeacherAlertsModal from './components/TeacherAlertsModal';
+import { WhatsappTeacherButton } from './components/PendingActivationCard';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
@@ -56,6 +57,8 @@ function SuspendedAccountScreen() {
             <LogOut className="w-4 h-4" />
             <span>تسجيل الخروج</span>
           </button>
+
+          <WhatsappTeacherButton studentName={profile?.full_name || ''} />
         </div>
       </div>
     </main>
@@ -68,6 +71,33 @@ function AppShell() {
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [activeStudentId, setActiveStudentId] = useState('');
   const [studentTab, setStudentTab] = useState('lessons');
+  const [teacherTab, setTeacherTab] = useState('live');
+  const [isScreenShareMode, setIsScreenShareMode] = useState(false);
+
+  // اختصار لوحة المفاتيح Alt+M لتبديل وضع الشرح النظيف لمشاركة الشاشة
+  useEffect(() => {
+    if (!user || !isStaff || isSuspended) return undefined;
+    function handleShortcut(e) {
+      if (
+        e.altKey &&
+        (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')
+      ) {
+        e.preventDefault();
+        setIsScreenShareMode((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [user, isStaff, isSuspended]);
+
+  // إبعاد أي تبويب إداري حساس عند تفعيل وضع مشاركة الشاشة
+  useEffect(() => {
+    if (isStaff && isScreenShareMode) {
+      if (['attendance', 'analytics', 'users'].includes(teacherTab)) {
+        setTeacherTab('builder');
+      }
+    }
+  }, [isStaff, isScreenShareMode, teacherTab]);
 
   if (loading) {
     return (
@@ -78,7 +108,7 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col overflow-x-hidden">
       <Navbar
         onOpenWhiteboard={
           user && !isSuspended
@@ -86,6 +116,12 @@ function AppShell() {
                 isStaff
                   ? setIsWhiteboardOpen(true)
                   : setStudentTab('whiteboards')
+            : undefined
+        }
+        isScreenShareMode={isStaff && isScreenShareMode}
+        onToggleScreenShare={
+          user && isStaff && !isSuspended
+            ? () => setIsScreenShareMode((v) => !v)
             : undefined
         }
       />
@@ -102,6 +138,9 @@ function AppShell() {
           onSelectActiveStudent={setActiveStudentId}
           studentTab={studentTab}
           onChangeStudentTab={setStudentTab}
+          teacherTab={teacherTab}
+          onChangeTeacherTab={setTeacherTab}
+          isScreenShareMode={isStaff && isScreenShareMode}
         />
       )}
 
@@ -112,13 +151,81 @@ function AppShell() {
             onOpenChange={setIsMushafOpen}
             activeStudentId={activeStudentId}
             onSelectActiveStudent={setActiveStudentId}
+            isScreenShareMode={isStaff && isScreenShareMode}
+            hideFloatingButton={isStaff && isScreenShareMode}
           />
           <WhiteboardModal
             isOpen={isWhiteboardOpen}
             onOpenChange={setIsWhiteboardOpen}
             isMushafOpen={isMushafOpen}
+            hideFloatingButton={isStaff && isScreenShareMode}
           />
           <TeacherAlertsModal />
+
+          {isStaff && isScreenShareMode && (
+            <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[75] max-w-[96vw] print:hidden">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 rounded-2xl bg-emerald-950/95 text-white border-2 border-gold-400 shadow-2xl backdrop-blur-md">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMushafOpen(false);
+                    setIsWhiteboardOpen(false);
+                    setTeacherTab('builder');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    !isMushafOpen && !isWhiteboardOpen && teacherTab === 'builder'
+                      ? 'bg-gold-400 text-emerald-950 shadow'
+                      : 'bg-emerald-900/80 hover:bg-emerald-800 text-cream-50'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>الدرس الحالي</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsWhiteboardOpen(false);
+                    setIsMushafOpen(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    isMushafOpen && !isWhiteboardOpen
+                      ? 'bg-gold-400 text-emerald-950 shadow'
+                      : 'bg-emerald-900/80 hover:bg-emerald-800 text-cream-50'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>المصحف</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMushafOpen(false);
+                    setIsWhiteboardOpen(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    isWhiteboardOpen
+                      ? 'bg-gold-400 text-emerald-950 shadow'
+                      : 'bg-emerald-900/80 hover:bg-emerald-800 text-cream-50'
+                  }`}
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>السبورة البيضاء</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsScreenShareMode(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition"
+                  title="إنهاء وضع الشرح (Alt+M)"
+                >
+                  <MonitorX className="w-3.5 h-3.5" />
+                  <span>إنهاء وضع الشرح</span>
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

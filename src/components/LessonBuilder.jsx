@@ -11,6 +11,7 @@ import {
   Lock,
   Plus,
   Presentation,
+  Printer,
   Save,
   Sparkles,
   Trash2
@@ -52,7 +53,8 @@ const BLOCK_TYPES = [
   { type: 'stopping_simulator', label: 'محاكي الوصل والوقف' },
   { type: 'surah_discovery_lab', label: 'مختبر اكتشاف الحكم' },
   { type: 'multi_rule_board', label: 'لوحة التلوين المتعدد' },
-  { type: 'interactive_quiz', label: 'تمرين تفاعلي (اختيار / استخراج)' }
+  { type: 'interactive_quiz', label: 'تمرين تفاعلي (اختيار / استخراج)' },
+  { type: 'quick_quiz', label: 'اختبر فهمك السريع' }
 ];
 
 function createEmptyBlock(type) {
@@ -264,6 +266,16 @@ function createEmptyBlock(type) {
         wrong_pronunciation: '',
         alert_note: ''
       };
+    case 'quick_quiz':
+      return {
+        id,
+        type,
+        title: 'اختبر فهمك السريع',
+        question: '',
+        options: ['', '', ''],
+        correct_index: 0,
+        explanation: ''
+      };
     default:
       return { id, type };
   }
@@ -273,7 +285,8 @@ export default function LessonBuilder({
   isMushafOpen = false,
   onOpenMushaf,
   activeStudentId = '',
-  onSelectActiveStudent
+  onSelectActiveStudent,
+  isScreenShareMode = false
 }) {
   const { user } = useAuth();
   const { allTags, customTags, addCustomTag, deleteCustomTag, reloadTags } =
@@ -639,10 +652,106 @@ export default function LessonBuilder({
     });
   }
 
+  if (isScreenShareMode) {
+    return (
+      <div className="space-y-4">
+        <div className="bg-white rounded-2xl border-2 border-emerald-800/30 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <Layers className="w-4 h-4 text-emerald-800 shrink-0" />
+            <span className="text-xs font-extrabold text-emerald-950 shrink-0">
+              الدرس الحالي:
+            </span>
+            <select
+              value={selectedLessonId || ''}
+              onChange={(e) => {
+                const chosen = lessons.find((l) => l.id === e.target.value);
+                if (chosen) selectLesson(chosen);
+              }}
+              className="flex-1 min-w-[200px] max-w-md px-3 py-1.5 rounded-xl border border-cream-300 bg-cream-50 text-xs font-bold text-emerald-950"
+            >
+              {lessons.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.order_index}. {l.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {draft && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPresentingLesson(draft)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gold-400 hover:bg-gold-500 text-emerald-950 text-xs font-extrabold shadow-sm transition"
+              >
+                <Presentation className="w-4 h-4" />
+                <span>عرض ملء الشاشة</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-emerald-950 border border-cream-300 text-xs font-bold transition"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>حفظ كـ PDF</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {draft ? (
+          <div className="space-y-4 printable-lesson-area">
+            <div className="bg-white rounded-2xl border border-cream-300 p-4 sm:p-5 shadow-sm">
+              <h3 className="text-lg sm:text-xl font-extrabold text-emerald-950">
+                {draft.title}
+              </h3>
+              {draft.description && (
+                <p className="text-xs sm:text-sm text-gray-600 mt-1">
+                  {draft.description}
+                </p>
+              )}
+            </div>
+
+            {(draft.blocks || []).map((blk) => (
+              <LessonBlockRenderer
+                key={blk.id}
+                block={blk}
+                isPresentation={false}
+                isSectionCompleted={
+                  blk.type === 'section_header' &&
+                  completedSectionIds.includes(blk.id)
+                }
+                activeHalqaName={activeHalqaObj?.name || ''}
+                onToggleSectionCompleted={() => toggleSectionCompleted(blk.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-cream-300 p-8 text-center text-xs text-gray-500">
+            لا توجد دروس مهيأة بعد؛ أخرج من وضع الشرح ثم هيئ الدروس في الاستوديو.
+          </div>
+        )}
+
+        <LessonPresenterModal
+          isOpen={Boolean(presentingLesson)}
+          onClose={() => {
+            setPresentingLesson(null);
+            reloadProgress();
+          }}
+          lesson={presentingLesson}
+          isMushafOpen={isMushafOpen}
+          onOpenMushaf={onOpenMushaf}
+          activeStudentId={activeStudentId}
+          onSelectActiveStudent={onSelectActiveStudent}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* شريط أدوات الاستوديو العلوي */}
-      <div className="bg-white rounded-2xl border border-cream-300 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-cream-300 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div className="flex items-center gap-2">
           <Layers className="w-5 h-5 text-emerald-800" />
           <h3 className="text-sm sm:text-base font-extrabold text-emerald-950">
@@ -1076,6 +1185,17 @@ export default function LessonBuilder({
                     >
                       {previewMode ? 'العودة للتحرير' : 'معاينة كطالب 👁️'}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!previewMode) setPreviewMode(true);
+                        setTimeout(() => window.print(), 100);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-emerald-950 text-xs font-bold border border-cream-300"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>طباعة / حفظ كـ PDF</span>
+                    </button>
                   </div>
 
                   <button
@@ -1135,7 +1255,17 @@ export default function LessonBuilder({
               )}
 
               {previewMode ? (
-                <div className="space-y-4">
+                <div className="space-y-4 printable-lesson-area">
+                  <div className="hidden print:block border-b-2 border-emerald-900 pb-3 mb-4">
+                    <h2 className="text-xl font-extrabold text-emerald-950">
+                      {draft.title}
+                    </h2>
+                    {draft.description && (
+                      <p className="text-xs text-gray-700 mt-1">
+                        {draft.description}
+                      </p>
+                    )}
+                  </div>
                   {(draft.blocks || []).map((blk) => (
                     <LessonBlockRenderer
                       key={blk.id}
