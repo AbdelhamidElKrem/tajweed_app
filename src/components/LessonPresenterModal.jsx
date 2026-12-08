@@ -233,6 +233,7 @@ export default function LessonPresenterModal({
             <LessonBlockRenderer
               key={activeBlock.id || slideIndex}
               block={activeBlock}
+              isPresentation={true}
             />
           ) : (
             <div className="bg-white rounded-3xl border border-cream-300 p-10 text-center text-sm text-gray-500">

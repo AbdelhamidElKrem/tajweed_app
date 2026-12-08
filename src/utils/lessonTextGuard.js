@@ -73,6 +73,22 @@ export function countIncompleteBlockTexts(blocks = []) {
     for (const tw of blk.target_words || []) {
       if (isIncompleteLessonText(tw?.explanation)) count++;
     }
+    if (isIncompleteLessonText(blk.linguistic_def)) count++;
+    if (isIncompleteLessonText(blk.technical_def)) count++;
+    if (isIncompleteLessonText(blk.general_rule)) count++;
+    if (isIncompleteLessonText(blk.exception_rule)) count++;
+    if (isIncompleteLessonText(blk.correct_pronunciation)) count++;
+    if (isIncompleteLessonText(blk.wrong_pronunciation)) count++;
+    if (isIncompleteLessonText(blk.alert_note)) count++;
+    for (const v of blk.verses || []) {
+      if (isIncompleteLessonText(v?.sadr)) count++;
+      if (isIncompleteLessonText(v?.ajuz)) count++;
+    }
+    for (const row of blk.rows || []) {
+      for (const cell of row?.cells || []) {
+        if (isIncompleteLessonText(cell)) count++;
+      }
+    }
   }
   return count;
 }
@@ -106,6 +122,32 @@ export function cleanIncompleteBlockTexts(blocks = []) {
       next.target_words = next.target_words.map((tw) => ({
         ...tw,
         explanation: sanitizeOrSuggestAnnotationExplanation(tw, blk.surah_number)
+      }));
+    }
+    for (const field of [
+      'linguistic_def',
+      'technical_def',
+      'general_rule',
+      'exception_rule',
+      'correct_pronunciation',
+      'wrong_pronunciation',
+      'alert_note'
+    ]) {
+      if (isIncompleteLessonText(next[field])) next[field] = '';
+    }
+    if (Array.isArray(next.verses)) {
+      next.verses = next.verses.map((v) => ({
+        ...v,
+        sadr: isIncompleteLessonText(v?.sadr) ? '' : v?.sadr || '',
+        ajuz: isIncompleteLessonText(v?.ajuz) ? '' : v?.ajuz || ''
+      }));
+    }
+    if (Array.isArray(next.rows)) {
+      next.rows = next.rows.map((r) => ({
+        ...r,
+        cells: (r?.cells || []).map((cell) =>
+          isIncompleteLessonText(cell) ? '' : cell
+        )
       }));
     }
     return next;

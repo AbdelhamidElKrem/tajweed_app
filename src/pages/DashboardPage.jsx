@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import { BarChart3, BookOpen, Highlighter, Layers, PenTool } from 'lucide-react';
+import {
+  BarChart3,
+  BookOpen,
+  ClipboardCheck,
+  Highlighter,
+  Layers,
+  PenTool
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import TeacherLiveClassroom from '../components/TeacherLiveClassroom';
+import AttendancePanel from '../components/AttendancePanel';
 import StudentCorrectionsView from '../components/StudentCorrectionsView';
 import LessonBuilder from '../components/LessonBuilder';
 import StudentLessonsView from '../components/StudentLessonsView';
+import StudentAttendanceCard from '../components/StudentAttendanceCard';
 import TeacherAnalyticsPanel from '../components/TeacherAnalyticsPanel';
 import StudentWhiteboardsView from '../components/StudentWhiteboardsView';
 
@@ -18,13 +27,15 @@ export default function DashboardPage({
 }) {
   const { profile, isStaff } = useAuth();
 
-  const [teacherTab, setTeacherTab] = useState('live'); // 'live' | 'builder' | 'analytics'
+  const [teacherTab, setTeacherTab] = useState('live'); // 'live' | 'attendance' | 'builder' | 'analytics'
+  const [attendanceTarget, setAttendanceTarget] = useState(null);
   const [internalStudentTab, setInternalStudentTab] = useState('lessons'); // 'lessons' | 'corrections' | 'whiteboards'
   const studentTab = controlledStudentTab ?? internalStudentTab;
   const setStudentTab = onChangeStudentTab || setInternalStudentTab;
 
   const teacherTabs = [
     { id: 'live', label: 'الحصة الحية والتصحيح', icon: Highlighter },
+    { id: 'attendance', label: 'سجل الحضور والغياب', icon: ClipboardCheck },
     { id: 'builder', label: 'استوديو بناء الدروس', icon: Layers },
     { id: 'analytics', label: 'رادار المتابعة والإحصائيات', icon: BarChart3 }
   ];
@@ -82,6 +93,9 @@ export default function DashboardPage({
       {isStaff ? (
         <>
           {teacherTab === 'live' && <TeacherLiveClassroom />}
+          {teacherTab === 'attendance' && (
+            <AttendancePanel initialTarget={attendanceTarget} />
+          )}
           {teacherTab === 'builder' && (
             <LessonBuilder
               isMushafOpen={isMushafOpen}
@@ -90,10 +104,18 @@ export default function DashboardPage({
               onSelectActiveStudent={onSelectActiveStudent}
             />
           )}
-          {teacherTab === 'analytics' && <TeacherAnalyticsPanel />}
+          {teacherTab === 'analytics' && (
+            <TeacherAnalyticsPanel
+              onEditSession={(halqaId, sessionId) => {
+                setAttendanceTarget({ halqaId, sessionId, ts: Date.now() });
+                setTeacherTab('attendance');
+              }}
+            />
+          )}
         </>
       ) : (
         <>
+          <StudentAttendanceCard />
           {studentTab === 'lessons' && <StudentLessonsView />}
           {studentTab === 'corrections' && <StudentCorrectionsView />}
           {studentTab === 'whiteboards' && <StudentWhiteboardsView />}

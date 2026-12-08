@@ -28,6 +28,10 @@ import {
 } from '../utils/lessonTextGuard';
 
 const BLOCK_TYPES = [
+  { type: 'dual_definition', label: 'التعريف المزدوج والقاعدة' },
+  { type: 'examples_table', label: 'جدول الأمثلة المقارن' },
+  { type: 'poetry_witness', label: 'شواهد المتون الشعرية' },
+  { type: 'exception_and_alert', label: 'التعليل والاستثناءات والتنبيهات' },
   { type: 'theory_explanation', label: 'القاعدة والشرح المنظم' },
   { type: 'video_lesson', label: 'فيديو تعليمي (YouTube)' },
   { type: 'reveal_cards', label: 'بطاقات كشف المفاهيم' },
@@ -122,6 +126,51 @@ function createEmptyBlock(type) {
         to_ayah: 4,
         target_words: []
       };
+    case 'dual_definition':
+      return {
+        id,
+        type,
+        title: '',
+        term_subtitle: '',
+        linguistic_def: '',
+        technical_def: '',
+        conditions_title: 'الحروف / الشروط',
+        mnemonic_phrase: '',
+        letters_or_badges: []
+      };
+    case 'examples_table':
+      return {
+        id,
+        type,
+        title: 'جدول الأمثلة التجويدية المقارن',
+        subtitle: '',
+        columns: ['الحرف', 'مثال من كلمة', 'مثال من كلمتين', 'مثال مع التنوين'],
+        mushaf_columns: [1, 2, 3],
+        pronunciation_col_index: -1,
+        rows: [{ cells: ['', '', '', ''] }]
+      };
+    case 'poetry_witness':
+      return {
+        id,
+        type,
+        title: 'شواهد من المتون التجويدية',
+        poet_and_poem: '',
+        verses: [{ sadr: '', ajuz: '' }],
+        explanation: ''
+      };
+    case 'exception_and_alert':
+      return {
+        id,
+        type,
+        variant: 'warsh_exception',
+        title: '',
+        mushaf_example: '',
+        general_rule: '',
+        exception_rule: '',
+        correct_pronunciation: '',
+        wrong_pronunciation: '',
+        alert_note: ''
+      };
     default:
       return { id, type };
   }
@@ -190,7 +239,7 @@ export default function LessonBuilder({
 
     if (toInsert.length === 0) {
       setSeeding(false);
-      setMessage('الدروس التمهيدية الثمانية موجودة بالفعل في قاعدة البيانات.');
+      setMessage(`الدروس التمهيدية (${starter.length} دروس) موجودة بالفعل في قاعدة البيانات.`);
       return;
     }
 
@@ -331,7 +380,7 @@ export default function LessonBuilder({
             <span>
               {seeding
                 ? 'جارٍ التهيئة...'
-                : 'تهيئة الدروس التمهيدية الجاهزة (8 دروس)'}
+                : 'تهيئة الدروس التمهيدية الجاهزة (9 دروس)'}
             </span>
           </button>
 
@@ -1224,6 +1273,590 @@ function BlockEditorCard({
               className="w-full px-3 py-2 rounded-xl border border-cream-300"
             />
           </div>
+        </div>
+      )}
+
+      {block.type === 'dual_definition' && (
+        <div className="space-y-3 text-xs">
+          <input
+            type="text"
+            value={block.term_subtitle || ''}
+            onChange={(e) =>
+              onChange({ ...block, term_subtitle: e.target.value })
+            }
+            placeholder="عنوان فرعي مختصر للمصطلح (اختياري)..."
+            className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/50"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-emerald-900 mb-1">
+                التعريف لغةً
+              </label>
+              <textarea
+                rows={3}
+                value={block.linguistic_def || ''}
+                onChange={(e) =>
+                  onChange({ ...block, linguistic_def: e.target.value })
+                }
+                placeholder="اكتب المعنى اللغوي للمصطلح..."
+                className="w-full px-3 py-2 rounded-xl border border-emerald-700/30 bg-emerald-50/30"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gold-600 mb-1">
+                التعريف اصطلاحاً
+              </label>
+              <textarea
+                rows={3}
+                value={block.technical_def || ''}
+                onChange={(e) =>
+                  onChange({ ...block, technical_def: e.target.value })
+                }
+                placeholder="اكتب التعريف التجويدي الاصطلاحي عند القراء..."
+                className="w-full px-3 py-2 rounded-xl border border-gold-400/60 bg-cream-50"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">
+                عنوان قسم الحروف أو الشروط
+              </label>
+              <input
+                type="text"
+                value={block.conditions_title || ''}
+                onChange={(e) =>
+                  onChange({ ...block, conditions_title: e.target.value })
+                }
+                placeholder="مثال: الحروف / الشروط"
+                className="w-full px-3 py-2 rounded-xl border border-cream-300"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">
+                الجملة الجامعة (إن وُجدت)
+              </label>
+              <input
+                type="text"
+                value={block.mnemonic_phrase || ''}
+                onChange={(e) =>
+                  onChange({ ...block, mnemonic_phrase: e.target.value })
+                }
+                placeholder="مثال: أخي هاك علماً حازه غير خاسر"
+                className="w-full px-3 py-2 rounded-xl border border-cream-300"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              شارات الحروف أو الشروط (افصل بينها بفاصلة «،» — أو اتركها فارغة لاستخراج أوائل كلمات الجملة الجامعة تلقائياً)
+            </label>
+            <input
+              type="text"
+              value={(block.letters_or_badges || []).join('، ')}
+              onChange={(e) =>
+                onChange({
+                  ...block,
+                  letters_or_badges: e.target.value
+                    .split(/[،,]/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                })
+              }
+              placeholder="مثال: ء، هـ، ع، ح، غ، خ"
+              className="w-full px-3 py-2 rounded-xl border border-cream-300"
+            />
+          </div>
+        </div>
+      )}
+
+      {block.type === 'examples_table' && (
+        <div className="space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <input
+              type="text"
+              value={block.subtitle || ''}
+              onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+              placeholder="وصف مختصر أسفل عنوان الجدول (اختياري)..."
+              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-cream-300"
+            />
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    columns: [
+                      'الحرف',
+                      'مثال من كلمة',
+                      'مثال من كلمتين',
+                      'مثال مع التنوين'
+                    ],
+                    mushaf_columns: [1, 2, 3],
+                    pronunciation_col_index: -1,
+                    rows: (block.rows || [{ cells: [] }]).map((r) => ({
+                      cells: [0, 1, 2, 3].map((i) => r.cells?.[i] || '')
+                    }))
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 font-bold border border-cream-300"
+              >
+                قالب ٤ أعمدة (حرف/كلمة/كلمتين/تنوين)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    columns: ['الحالة', 'الكلمة رسماً', 'طريقة النطق'],
+                    mushaf_columns: [1],
+                    pronunciation_col_index: 2,
+                    rows: (block.rows || [{ cells: [] }]).map((r) => ({
+                      cells: [0, 1, 2].map((i) => r.cells?.[i] || '')
+                    }))
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold border border-emerald-200"
+              >
+                قالب ٣ أعمدة (الحالة/الكلمة/النطق)
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-cream-50 border border-cream-300 rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-extrabold text-emerald-950">
+                أعمدة الجدول ({(block.columns || []).length})
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const cols = [
+                    ...(block.columns || []),
+                    `عمود ${(block.columns || []).length + 1}`
+                  ];
+                  const nextRows = (block.rows || []).map((r) => ({
+                    ...r,
+                    cells: [...(r.cells || []), '']
+                  }));
+                  onChange({ ...block, columns: cols, rows: nextRows });
+                }}
+                className="px-2.5 py-1 rounded-lg bg-emerald-800 text-white font-bold"
+              >
+                + عمود
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+              {(block.columns || []).map((colName, cIdx) => {
+                const isMushaf = (block.mushaf_columns || []).includes(cIdx);
+                const isPronCol =
+                  Number(block.pronunciation_col_index) === cIdx;
+                return (
+                  <div
+                    key={cIdx}
+                    className="bg-white border border-cream-300 rounded-xl p-2 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={colName}
+                        onChange={(e) => {
+                          const cols = [...(block.columns || [])];
+                          cols[cIdx] = e.target.value;
+                          onChange({ ...block, columns: cols });
+                        }}
+                        placeholder={`عنوان العمود ${cIdx + 1}`}
+                        className="w-full px-2 py-1 rounded-lg border border-cream-300 font-bold"
+                      />
+                      {(block.columns || []).length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cols = (block.columns || []).filter(
+                              (_, i) => i !== cIdx
+                            );
+                            const nextMushaf = (block.mushaf_columns || [])
+                              .filter((i) => i !== cIdx)
+                              .map((i) => (i > cIdx ? i - 1 : i));
+                            const nextRows = (block.rows || []).map((r) => ({
+                              ...r,
+                              cells: (r.cells || []).filter((_, i) => i !== cIdx)
+                            }));
+                            onChange({
+                              ...block,
+                              columns: cols,
+                              mushaf_columns: nextMushaf,
+                              pronunciation_col_index: isPronCol
+                                ? -1
+                                : Number(block.pronunciation_col_index) > cIdx
+                                  ? Number(block.pronunciation_col_index) - 1
+                                  : block.pronunciation_col_index,
+                              rows: nextRows
+                            });
+                          }}
+                          className="p-1 text-rose-500 hover:text-rose-700"
+                          title="حذف العمود"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cur = new Set(block.mushaf_columns || []);
+                          if (cur.has(cIdx)) cur.delete(cIdx);
+                          else cur.add(cIdx);
+                          onChange({
+                            ...block,
+                            mushaf_columns: Array.from(cur)
+                          });
+                        }}
+                        className={`px-2 py-0.5 rounded border ${
+                          isMushaf
+                            ? 'bg-emerald-800 text-white border-emerald-800'
+                            : 'bg-cream-50 text-gray-600 border-cream-300'
+                        }`}
+                      >
+                        خط المصحف
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange({
+                            ...block,
+                            pronunciation_col_index: isPronCol ? -1 : cIdx
+                          })
+                        }
+                        className={`px-2 py-0.5 rounded border ${
+                          isPronCol
+                            ? 'bg-gold-400 text-emerald-950 border-gold-500'
+                            : 'bg-cream-50 text-gray-600 border-cream-300'
+                        }`}
+                      >
+                        عمود اختبار
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-gray-600">
+                صفوف الأمثلة ({(block.rows || []).length}) — ضع موضع الحكم بين [أقواس مربعة] لتمييزه باللون الذهبي
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    rows: [
+                      ...(block.rows || []),
+                      {
+                        cells: (block.columns || []).map(() => '')
+                      }
+                    ]
+                  })
+                }
+                className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold border border-emerald-200"
+              >
+                + إضافة صف
+              </button>
+            </div>
+
+            {(block.rows || []).map((row, rIdx) => (
+              <div
+                key={rIdx}
+                className="bg-cream-50/70 border border-cream-300 rounded-xl p-2.5 flex items-start gap-2"
+              >
+                <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                  {(block.columns || []).map((colName, cIdx) => {
+                    const isMushaf = (block.mushaf_columns || []).includes(cIdx);
+                    return (
+                      <input
+                        key={cIdx}
+                        type="text"
+                        value={row.cells?.[cIdx] || ''}
+                        onChange={(e) => {
+                          const nextRows = [...(block.rows || [])];
+                          const nextCells = (block.columns || []).map(
+                            (_, ci) => row.cells?.[ci] || ''
+                          );
+                          nextCells[cIdx] = e.target.value;
+                          nextRows[rIdx] = { ...row, cells: nextCells };
+                          onChange({ ...block, rows: nextRows });
+                        }}
+                        placeholder={colName}
+                        className={`px-2.5 py-1.5 rounded-lg border border-cream-300 bg-white ${
+                          isMushaf ? 'font-mushaf text-base' : ''
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...block,
+                      rows: (block.rows || []).filter((_, i) => i !== rIdx)
+                    })
+                  }
+                  className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 shrink-0"
+                  title="حذف الصف"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {block.type === 'poetry_witness' && (
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              اسم المنظومة والناظم
+            </label>
+            <input
+              type="text"
+              value={block.poet_and_poem || ''}
+              onChange={(e) =>
+                onChange({ ...block, poet_and_poem: e.target.value })
+              }
+              placeholder="مثال: قال الإمام ابن بري في «الدرر اللوامع» / قال الجمزوري في «تحفة الأطفال»"
+              className="w-full px-3 py-2 rounded-xl border border-gold-400/60 bg-cream-50 font-bold text-emerald-950"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-gray-700">
+                الأبيات الشعرية (الصدر والعجز)
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    verses: [...(block.verses || []), { sadr: '', ajuz: '' }]
+                  })
+                }
+                className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-bold border border-emerald-200"
+              >
+                + إضافة بيت شعري
+              </button>
+            </div>
+
+            {(block.verses || []).map((v, vIdx) => (
+              <div
+                key={vIdx}
+                className="flex flex-col sm:flex-row items-center gap-2 bg-cream-50 border border-gold-400/50 rounded-xl p-2.5"
+              >
+                <input
+                  type="text"
+                  value={v.sadr || ''}
+                  onChange={(e) => {
+                    const next = [...(block.verses || [])];
+                    next[vIdx] = { ...next[vIdx], sadr: e.target.value };
+                    onChange({ ...block, verses: next });
+                  }}
+                  placeholder="الشطر الأول (الصدر)"
+                  className="flex-1 w-full px-3 py-1.5 rounded-lg border border-cream-300 bg-white font-quran text-base"
+                />
+                <span className="text-gold-600 font-bold hidden sm:inline">✦</span>
+                <input
+                  type="text"
+                  value={v.ajuz || ''}
+                  onChange={(e) => {
+                    const next = [...(block.verses || [])];
+                    next[vIdx] = { ...next[vIdx], ajuz: e.target.value };
+                    onChange({ ...block, verses: next });
+                  }}
+                  placeholder="الشطر الثاني (العجز)"
+                  className="flex-1 w-full px-3 py-1.5 rounded-lg border border-cream-300 bg-white font-quran text-base"
+                />
+                {(block.verses || []).length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...block,
+                        verses: (block.verses || []).filter((_, i) => i !== vIdx)
+                      })
+                    }
+                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              شرح موجز للأبيات (اختياري)
+            </label>
+            <textarea
+              rows={2}
+              value={block.explanation || ''}
+              onChange={(e) =>
+                onChange({ ...block, explanation: e.target.value })
+              }
+              placeholder="بيان مراد الناظم وربط البيت بالقاعدة..."
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50/40"
+            />
+          </div>
+        </div>
+      )}
+
+      {block.type === 'exception_and_alert' && (
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-gray-700 mb-1">
+              نوع البطاقة
+            </label>
+            <select
+              value={block.variant || 'warsh_exception'}
+              onChange={(e) => onChange({ ...block, variant: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-cream-300 bg-cream-50 font-bold text-emerald-950"
+            >
+              <option value="warsh_exception">
+                استثناء خاص برواية ورش (الأصل ⇄ المستثنى)
+              </option>
+              <option value="morphological_reason">
+                تعليل صرفي / لغوي (الأصل والبنية ⇄ العلة الصوتية)
+              </option>
+              <option value="lahn_alert">
+                تنبيه واحتراز من اللحن (النطق الصحيح ✓ ⇄ الخاطئ ✗)
+              </option>
+            </select>
+          </div>
+
+          {(block.variant || 'warsh_exception') === 'lahn_alert' ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-emerald-800 mb-1">
+                    النطق الصحيح ✓
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={block.correct_pronunciation || ''}
+                    onChange={(e) =>
+                      onChange({
+                        ...block,
+                        correct_pronunciation: e.target.value
+                      })
+                    }
+                    placeholder="مثال: كُنتُمْ (ترقيق الضم وتحقيق النون المرققة)"
+                    className="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50/40 font-mushaf text-base"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-rose-700 mb-1">
+                    النطق الخاطئ ✗ (اللحن الشائع)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={block.wrong_pronunciation || ''}
+                    onChange={(e) =>
+                      onChange({
+                        ...block,
+                        wrong_pronunciation: e.target.value
+                      })
+                    }
+                    placeholder="مثال: كُونتم (إشباع الضمة واواً أو تمطيط الحركة)"
+                    className="w-full px-3 py-2 rounded-xl border border-rose-300 bg-rose-50/40 font-mushaf text-base"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  التوجيه العملي (اختياري)
+                </label>
+                <input
+                  type="text"
+                  value={block.alert_note || ''}
+                  onChange={(e) =>
+                    onChange({ ...block, alert_note: e.target.value })
+                  }
+                  placeholder="تنبيه يوضح للطالب كيفية التحرز من الخطأ..."
+                  className="w-full px-3 py-2 rounded-xl border border-cream-300"
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  الشاهد القرآني رسماً (اختياري)
+                </label>
+                <input
+                  type="text"
+                  value={block.mushaf_example || ''}
+                  onChange={(e) =>
+                    onChange({ ...block, mushaf_example: e.target.value })
+                  }
+                  placeholder="مثال: وَإِن تَشْكُرُواْ يَرْضَهُ لَكُمْۖ"
+                  className="w-full px-3 py-2 rounded-xl border border-gold-400/60 bg-cream-50 font-mushaf text-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {(block.variant || 'warsh_exception') === 'morphological_reason'
+                      ? 'أصل الكلمة والبنية الصرفية'
+                      : 'الأصل / القاعدة العامة'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={block.general_rule || ''}
+                    onChange={(e) =>
+                      onChange({ ...block, general_rule: e.target.value })
+                    }
+                    placeholder="اذكر القاعدة العامة أو أصل الكلمة قبل الجزم/الإعلال..."
+                    className="w-full px-3 py-2 rounded-xl border border-cream-300"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-gold-600 mb-1">
+                    {(block.variant || 'warsh_exception') === 'morphological_reason'
+                      ? 'العلة الصوتية والأثر في الأداء'
+                      : 'المستثنى عند ورش وسببه'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={block.exception_rule || ''}
+                    onChange={(e) =>
+                      onChange({ ...block, exception_rule: e.target.value })
+                    }
+                    placeholder="اذكر وجه القراءة عند ورش وعلة الاستثناء..."
+                    className="w-full px-3 py-2 rounded-xl border border-gold-400/60 bg-amber-50/40"
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
